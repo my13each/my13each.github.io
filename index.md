@@ -28,6 +28,13 @@ No account, no analytics — the Accessibility API is used only to find where th
 
 - [Privacy policy](./batterycharm/) (English · 日本語 · 한국어)
 
+### MDot
+
+A reader for Markdown and PDF, with automatic furigana for Japanese.
+No ads, no analytics — your documents never leave the device.
+
+- [Privacy policy](./mdot/) (English · 日本語 · 한국어)
+
 ### Edge Maestro
 
 One-handed control for your phone through edge gestures.
