@@ -35,6 +35,13 @@ No ads, no analytics — your documents never leave the device.
 
 - [Privacy policy](./mdot/) (English · 日本語 · 한국어)
 
+### KorPass
+
+One-tap connection to Korean servers of the VPN Gate academic project, for using Korean
+services from abroad. No account, no analytics — the developer runs no servers and collects nothing.
+
+- [Privacy policy](./korpass/) (English · 日本語 · 한국어)
+
 ### Edge Maestro
 
 One-handed control for your phone through edge gestures.
