@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>旅の余白 — あと何分、ここにいられる？</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=46">
+</head>
+<body>
+<div class="layout">
+  <aside class="panel">
+    <header class="top">
+      <div class="brandrow">
+        <p class="brand">旅の余白</p>
+        <nav class="regions" aria-label="地域">
+          <a href="?r=oshima" data-r="oshima">伊豆大島</a>
+          <a href="?r=shimanto" data-r="shimanto">四万十・足摺</a>
+        </nav>
+      </div>
+      <h1 id="title">あと何分、ここにいられる？</h1>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab" data-mode="traveler" aria-selected="true">旅行者</button>
+        <button type="button" role="tab" class="tab" data-mode="policy" aria-selected="false">地域のみなさんへ</button>
+      </div>
+    </header>
+
+    <div class="panel-body" id="view-traveler">
+      <div class="grab" aria-hidden="true"></div>
+      <div id="viewseg" class="viewseg" role="tablist" aria-label="表示" hidden></div>
+      <section id="m-hero" class="m-hero" aria-live="polite"></section>
+      <section id="course" class="card course" aria-label="コース" hidden></section>
+      <ol id="m-timeline" class="tl"></ol>
+
+      <section class="card setup" id="setup" aria-label="条件">
+        <div class="row">
+          <label class="field">
+            <span>いまいる場所</span>
+            <select id="here"></select>
+          </label>
+          <label class="field narrow">
+            <span>いまの時刻</span>
+            <input type="time" id="now">
+          </label>
+        </div>
+        <p class="tip">地図の場所を押しても選べます。<button type="button" id="locate" class="ghost">現在地から選ぶ</button></p>
+
+        <label class="field" id="ship-field">
+          <span>帰りの船</span>
+          <select id="ship"></select>
+        </label>
+        <label class="field" id="leave-field" hidden>
+          <span id="leave-label">帰りの時刻</span>
+          <input type="time" id="leaveAt">
+        </label>
+
+        <fieldset class="field port" id="port-field">
+          <legend>今日の出発港</legend>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="port" value="both" checked><span>まだわからない</span></label>
+            <label><input type="radio" name="port" value="元町港"><span>元町港</span></label>
+            <label><input type="radio" name="port" value="岡田港"><span>岡田港</span></label>
+          </div>
+        </fieldset>
+
+        <details class="more">
+          <summary id="more-sum">日付・港に着いておく時間</summary>
+          <div class="row">
+            <label class="field"><span>日付</span><input type="date" id="date"></label>
+            <label class="field"><span id="margin-label">出発の何分前に港へ</span>
+              <input type="number" id="margin" min="0" max="90" step="5" value="20">
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section id="answer" class="answer" aria-live="polite"></section>
+      <section id="hint" class="hint"></section>
+
+      <section class="card">
+        <h2 id="others-title">ほかの場所なら</h2>
+        <p class="sub">いまから移動したときに、そこにいられる時間。棒の長さ＝いられる時間。<b>＋</b> で回るプランに足せます</p>
+        <ul class="keyrow" aria-label="色の見方">
+          <li><i class="here" style="background:var(--here)"></i>いまここ</li>
+          <li><i style="background:#12324a"></i>2時間〜</li>
+          <li><i style="background:#2f6f8f"></i>1〜2時間</li>
+          <li><i style="background:#94600f"></i>30分〜</li>
+          <li><i style="background:#c8323c"></i>30分未満</li>
+          <li><i style="background:#9aa5ae"></i>行けない</li>
+        </ul>
+        <div id="axis" class="axis"></div>
+        <ul id="others" class="bars"></ul>
+      </section>
+
+      <footer>
+        <p id="caveat"></p>
+        <p id="sources"></p>
+        <p class="sign">旅の余白 · 13each — 公共交通オープンデータチャレンジ2026 応募作品</p>
+      </footer>
+    </div>
+
+    <div class="panel-body" id="view-policy" hidden>
+      <div class="grab" aria-hidden="true"></div>
+      <section class="card setup" aria-label="試算の条件">
+        <p class="lead" id="p-lead"></p>
+        <div class="row">
+          <label class="field"><span>日付</span><input type="date" id="p-date"></label>
+          <label class="field narrow"><span id="p-margin-label">出発の何分前に港へ（分）</span>
+            <input type="number" id="p-margin" min="0" max="90" step="5" value="20">
+          </label>
+        </div>
+        <div id="p-ships">
+          <label class="field"><span data-word="in">行きの船（島に着く）</span><select id="p-in"></select></label>
+          <label class="field"><span data-word="out">帰りの船（島を出る）</span><select id="p-out"></select></label>
+        </div>
+        <div class="row" id="p-times" hidden>
+          <label class="field"><span data-word="in">着く時刻</span><input type="time" id="p-in-time"></label>
+          <label class="field"><span data-word="out">出る時刻</span><input type="time" id="p-out-time"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>いまの時刻表で</h2>
+        <div id="p-summary"></div>
+      </section>
+
+      <section class="card">
+        <h2>バスを1本足してみる</h2>
+        <button type="button" id="p-search" class="primary">効果の大きい1本を探す</button>
+        <div id="p-found"></div>
+        <details class="more">
+          <summary>自分で選んで試す</summary>
+          <label class="field"><span>系統</span><select id="p-pattern"></select></label>
+          <div class="row">
+            <label class="field narrow"><span>出発時刻</span><input type="time" id="p-start" step="600"></label>
+            <div class="field btnfield"><button type="button" id="p-try" class="secondary">この1本を足す</button></div>
+          </div>
+        </details>
+        <p id="p-extra-state" class="state"></p>
+        <button type="button" id="p-reset" class="ghost" hidden>足したバスを取り消す</button>
+      </section>
+
+      <section class="card">
+        <h2>観光地ごとに見る</h2>
+        <p class="sub">棒は5時間を満タンとした長さ。緑の部分がバスを足して増えた時間</p>
+        <table id="p-table" class="ptable"></table>
+      </section>
+
+      <footer>
+        <p id="p-method"></p>
+        <p><span id="p-sources"></span> 足したバスの所要時間は同じ系統の既存便と同じとしています。</p>
+      </footer>
+    </div>
+  </aside>
+
+  <div class="mapwrap">
+    <div id="map" role="region" aria-label="伊豆大島の地図"></div>
+    <div class="legend" aria-hidden="true">
+      <p class="legend-title">そこにいられる時間</p>
+      <ul>
+        <li data-for="traveler"><i style="background:var(--here);border-radius:3px"></i>いまいる場所</li>
+        <li><i style="background:#12324a"></i>2時間以上</li>
+        <li><i style="background:#2f6f8f"></i>1〜2時間</li>
+        <li><i style="background:#94600f"></i>30分〜1時間</li>
+        <li><i style="background:#c8323c"></i>30分未満</li>
+        <li><i style="background:#9aa5ae"></i>行けない</li>
+      </ul>
+      <div data-for="traveler">
+        <p class="legend-title">帰りのバス</p>
+        <ul id="legend-routes"></ul>
+        <p class="legend-note" id="legend-note"></p>
+      </div>
+      <div data-for="policy" hidden>
+        <ul>
+          <li><i class="ln add"></i>足したバス</li>
+          <li><span class="delta up">+60分</span>足したことで増えた時間</li>
+        </ul>
+        <p class="legend-note" id="legend-pnote"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 地図の場所を押すと出るカード -->
+<section id="place" class="place" hidden aria-labelledby="place-name"></section>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<!-- ストリートビュー (ページの中で全画面に出す) -->
+<div id="sv" class="sv" role="dialog" aria-modal="true" aria-labelledby="sv-title" hidden>
+  <div class="sv-bar"><b id="sv-title"></b><button type="button" id="sv-close">✕ 閉じる</button></div>
+  <div id="sv-body" class="sv-body"></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="maps-key.js?v=2"></script>
+<script src="region.js?v=9"></script>
+<script src="map.js?v=29"></script>
+<script src="app.js?v=36"></script>
+<script src="policy.js?v=4"></script>
+<script src="policy-ui.js?v=9"></script>
+<script src="mode.js?v=9"></script>
+</body>
+</html>
