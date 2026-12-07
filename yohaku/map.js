@@ -120,6 +120,8 @@
     map.addControl(basemapControl(), "top-right");
     map.on("click", () => opts.onBlank && opts.onBlank());
     map.on("zoomend", () => declutter());
+    // 地図の絵が出そろったら、はじめの画面に知らせる
+    map.once("idle", () => document.dispatchEvent(new Event("tabi:mapready")));
     map.on("load", () => {
       // スマホでは出典は ⓘ にたたんでおく (押すと開く。全文はページ下にも載せている)
       if (MOBILE) el.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
