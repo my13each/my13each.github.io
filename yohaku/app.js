@@ -877,7 +877,7 @@ function openPlace(stop) {
     <div class="pl-actions">
       ${canAdd ? `<button type="button" class="primary" data-pl="add">＋ プランに足す</button>` : ""}
       ${inCourse >= 0 && !here ? `<button type="button" class="secondary" data-pl="del">プランから外す</button>` : ""}
-      ${here ? "" : `<button type="button" class="secondary" data-pl="here">ここにいることにする</button>`}
+      ${here ? "" : `<button type="button" class="secondary" data-pl="here">いまここにいる</button>`}
     </div>
     <button type="button" class="pl-sv" data-pl="sv">${ICON_EYE}ストリートビューで見てみる</button>`;
   $("place").hidden = false;
