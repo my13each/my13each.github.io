@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅の余白 — あと何分、ここにいられる？</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=49">
 <style>
 /* ---- はじめの画面: 白い余白に、小さな船がゆれる ---- */
 .splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #fff; color: #12324a; cursor: pointer; transition: opacity .6s ease .15s, visibility 0s linear .75s; }
@@ -235,14 +235,14 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="maps-key.js?v=2"></script>
-<script src="region.js?v=9"></script>
+<script src="region.js?v=10"></script>
 <script src="map.js?v=30"></script>
-<script src="app.js?v=36"></script>
-<script src="policy.js?v=4"></script>
-<script src="policy-ui.js?v=9"></script>
+<script src="app.js?v=40"></script>
+<script src="policy.js?v=5"></script>
+<script src="policy-ui.js?v=11"></script>
 <script src="mode.js?v=9"></script>
 <script>
-// はじめの画面を閉じる: 地図の準備ができたら (早すぎても1秒は見せる。遅くても4秒で閉じる)。押せばすぐ閉じる
+// はじめの画面を閉じる: 地図の準備ができたら (早すぎても1秒は見せる。遅くても2.5秒で閉じる)。押せばすぐ閉じる
 (function () {
   const sp = document.getElementById("splash");
   if (!sp || document.documentElement.classList.contains("no-splash")) return;
@@ -271,7 +271,7 @@
   const minWait = calm ? 500 : 1000;
   const ready = () => setTimeout(close, Math.max(0, minWait - performance.now()));
   document.addEventListener("tabi:mapready", ready, { once: true });
-  setTimeout(close, 4000);
+  setTimeout(close, 2500);
   sp.addEventListener("click", close);
 })();
 </script>

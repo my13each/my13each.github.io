@@ -62,11 +62,17 @@ function latest(conns, port, deadline) {
   const exit = {}; // trip -> 降りる停留所と時刻
   const sorted = [...conns].sort((x, y) => y.arr - x.arr || y.dep - x.dep);
   for (const c of sorted) {
-    const boarded = c.trip in exit;
-    if (boarded || (c.to in best && c.arr <= best[c.to].t - XFER)) {
-      if (!boarded) exit[c.trip] = { stop: c.to, arr: c.arr };
+    // ここで降りても間に合うなら、降りる候補にする。
+    // 港で降りられるなら港を最優先。そうでなければ、なるべく手前 (早く着く) で降りる。
+    // 遅い区間から順に見るので、最初に見つかった所で決めると「港を通り過ぎて先で降り、歩いて戻る」案内になってしまう。
+    if (c.to in best && c.arr <= best[c.to].t - XFER) {
+      const cur = exit[c.trip];
+      if (!cur || (cur.stop !== port && (c.to === port || c.arr < cur.arr))) exit[c.trip] = { stop: c.to, arr: c.arr };
+    }
+    if (c.trip in exit) {
       if (!(c.from in best) || c.dep > best[c.from].t) {
-        best[c.from] = { t: c.dep, trip: c.trip, route: c.route };
+        // 降りる所は、この停留所から乗るときの候補で固定する (あとで手前の候補が見つかっても、乗る場所より手前にはならないように)
+        best[c.from] = { t: c.dep, trip: c.trip, route: c.route, exit: exit[c.trip] };
         for (const [f, w] of WALKS[c.from] || []) leaveBy(f, c.dep - w, { walk: c.from, w });
       }
     }
@@ -87,7 +93,7 @@ function journey(L, src, port) {
       continue;
     }
     if (!b.trip) break;
-    const x = L.exit[b.trip];
+    const x = b.exit || L.exit[b.trip];
     legs.push({ route: b.route, trip: b.trip, from: at, dep: b.t, to: x.stop, arr: x.arr });
     at = x.stop;
   }
@@ -119,8 +125,8 @@ function simplifyLegs(legs) {
 
 // 乗り方の文 (歩く区間とバスの区間)
 const legText = (l, port) => l.walk
-  ? `${hhmm(l.dep)} ${l.from} → ${l.to === port ? "出発港" : l.to}（徒歩${l.w}分）`
-  : `${hhmm(l.dep)} ${l.from} → ${l.to === port ? "出発港" : l.to} ${hhmm(l.arr)}（${route(l.route)}）`;
+  ? `${hhmm(l.dep)} ${l.from} → ${l.to}（徒歩${l.w}分）`
+  : `${hhmm(l.dep)} ${l.from} → ${l.to} ${hhmm(l.arr)}（${route(l.route)}）`;
 const goVerb = (legs) => (legs.length && legs[0].walk ? "に歩き出せば" : "のバスに乗れば");
 
 // ---- 1つの出発港について計算 ----
@@ -174,6 +180,28 @@ window.shipSubNote = function (date) {
 function showShipNote(date) {
   const note = window.shipSubNote(date);
   if (note) $("m-cond")?.insertAdjacentHTML("afterend", `<p class="ship-sub">${note}</p>`);
+  // はじめは「例」の日時 (次の土曜 11:30) で計算している。現地で使う人が気づけるように、いつも書いておく
+  if (DEMO) $("m-cond")?.insertAdjacentHTML("afterend",
+    `<p class="demo-row"><span>${DATA_END ? `時刻表データが${mdw(DATA_END)}までのため、` : ""}例として <b>${mdw(date)} ${$("now").value}</b> で計算しています</span>${DATA_END ? "" : `<button type="button" data-now>いまの時刻で</button>`}</p>`);
+}
+
+// ---- 「例」の日時か、いまの日時か ----
+let DEMO = true, DATA_END = null; // DATA_END: 今日がデータの期間より後なら、その最後の日
+const keyOf = (n) => `${n.getFullYear()}${String(n.getMonth() + 1).padStart(2, "0")}${String(n.getDate()).padStart(2, "0")}`;
+const dashed = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+// 日付と時刻を「いま」にする。今日の時刻表データがなければ、例のまま知らせる
+function useNow() {
+  const n = new Date(), key = keyOf(n);
+  if (!window.tripDays().includes(key)) {
+    showToast(`今日（${mdw(key)}）の時刻表データがないため、例の日時のままです`);
+    return false;
+  }
+  $("date").value = dashed(key);
+  $("now").value = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
+  DEMO = false;
+  fillShips();
+  render();
+  return true;
 }
 
 // ---- 画面 ----
@@ -185,7 +213,8 @@ function shipsOut(date) {
 function outList(date) {
   if (SHIP) return shipsOut(date).map((s) => ({ ...s, label: `${hhmm(s.dep)} の船（${s.to}行き）` }));
   const dep = toMin($("leaveAt").value || D.defaultOut);
-  return [{ dep, label: "" }, { dep: dep + 60, label: `1時間あとの${W.vehicle}` }];
+  // 列車の時刻はオープンデータがないので、入れてもらった1本だけで計算する (「1時間あとの列車」は実在を確かめられないので出さない)
+  return [{ dep, label: "" }];
 }
 function outPick(date) {
   const list = outList(date);
@@ -254,7 +283,9 @@ function render() {
   if (!ship) { ans.className = "answer"; $("m-hero").innerHTML = `<p class="q">この日の${W.vehicle}のデータがありません</p>`; $("m-timeline").innerHTML = ""; $("axis").innerHTML = ""; return; }
 
   const ports = portSel === "both" ? PORTS : [portSel];
-  const res = ports.map((p) => solve(date, p, ship, now, margin, here));
+  // 港の選び札には、選んでいない港の時間も出すので、いつも両方を計算しておく
+  RES_ALL = PORTS.map((p) => solve(date, p, ship, now, margin, here));
+  const res = RES_ALL.filter((r) => ports.includes(r.port));
   const sameBoth = res.length === 2 && res[0].leave === res[1].leave;
   ans.className = "answer" + (res.length === 2 && !sameBoth ? " two" : "");
   if (sameBoth) {
@@ -313,6 +344,8 @@ function stayColor(m) {
   return "#c8323c";
 }
 const route = (r) => (r || "").replace(/^[Ａ-Ｚ]\s*/, "");
+// 停留所名の英語 (GTFS の translations にある所だけ)。バス停の表示と見比べられるように小さく添える
+const enOf = (n) => (D.stopsEn && D.stopsEn[n] ? ` <span class="en" lang="en">${D.stopsEn[n]}</span>` : "");
 
 // ---- スマホ: 答えの数字と、いま → バス → 出発 の流れ ----
 // スマホの条件の行 (押すと、その場所・時刻・帰りの便を変えるフォームがすぐ下に開く)
@@ -365,6 +398,16 @@ function showToast(html) {
   toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
 }
 
+// 出る港の選び札 (大島: 元町・岡田は当日朝に決まる)。どちらの港の日でも、ここにいられる時間を並べて見せる
+let RES_ALL = [];
+function portPick(res) {
+  if (!SHIP || PORTS.length < 2 || RES_ALL.length < 2) return "";
+  const sel = res.length === 2 ? "both" : res[0].port;
+  const t = (r) => (r.remain != null && r.remain >= 0 ? `${r.remain}分` : "×");
+  const btn = (v, html) => `<button type="button" data-port="${v}" aria-pressed="${sel === v}">${html}</button>`;
+  return `<div class="portpick" role="group" aria-label="出る港">${btn("both", "まだ<br>わからない")}${RES_ALL.map((r) => btn(r.port, `${r.port}<b>${t(r)}</b>`)).join("")}</div>`;
+}
+
 function renderHero(res, ship, here, now, margin, extra = "") {
   const r0 = res.reduce((a, b) => ((a.remain ?? -1) <= (b.remain ?? -1) ? a : b));
   const shipName = SHIP ? (ship.ship || "").includes("ジェット") ? "ジェット船" : "大型客船" : W.vehicle;
@@ -373,7 +416,7 @@ function renderHero(res, ship, here, now, margin, extra = "") {
   if (res.length === 2) {
     const [a, b] = res;
     sub = a.remain === b.remain ? `${PORTS.join("・")} どちらから出ても同じ`
-      : `${(a.remain ?? -1) > (b.remain ?? -1) ? a.port : b.port}から出るなら ${Math.max(a.remain ?? 0, b.remain ?? 0)}分（短いほうを表示）`;
+      : `港がわからない日は、短いほう（${r0.port}から出る場合）を出しています`;
   }
   const ok = r0.remain != null && r0.remain >= 0;
   const go = !ok ? (r0.leave != null ? `最後のバスは ${hhmm(r0.leave)} でした` : `ここから${W.place}へ向かうバスがありません`)
@@ -383,15 +426,17 @@ function renderHero(res, ship, here, now, margin, extra = "") {
   $("m-hero").innerHTML = `${cond}
     <p class="q">${PORTS.includes(here.stop) ? `${here.short || here.name}で` : "ここに"}いられるのは</p>
     <p class="huge">${ok ? `<span class="pre">あと</span>${r0.remain}<small>分</small>${r0.remain >= 60 ? `<span class="hm">＝${stayText(r0.remain)}</span>` : ""}` : `<span class="nobus">間に合うバスが<br>ありません</span>`}</p>
-    <p class="go">${go}</p>${sub ? `<p class="hero-sub">${sub}</p>` : ""}${ok ? yohakuBar(r0, ship, now, margin) : ""}${ok ? ideaLine(here, r0.remain) : ""}${extra}`;
+    <p class="go">${go}</p>${portPick(res)}${sub ? `<p class="hero-sub">${sub}</p>` : ""}${ok ? yohakuBar(r0, ship, now, margin) : ""}${ok ? ideaLine(here, r0.remain) : ""}${extra}`;
 
   if (!ok) { $("m-timeline").innerHTML = ""; return; }
   const items = [`<li class="now"><time>${hhmm(now)}</time>いま・${here.short || here.name}</li>`];
   if (r0.remain > 0) items.push(`<li class="gap-row"><div class="gap">ゆっくりできる時間 ${stayText(r0.remain)}</div></li>`);
-  const dest = (l) => (l.to === r0.port && res.length === 2 ? "出発港" : l.to);
+  // 港ごとに走るバスが違う日がある。「出発港」とまとめず、どちらの港へ行く乗り方かを書く
+  const dest = (l) => l.to;
+  if (res.length === 2 && res[0].leave !== res[1].leave) items.push(`<li class="tl-note">${r0.port}から出る場合の乗り方</li>`);
   r0.legs.forEach((l, i) => items.push(l.walk
     ? `<li class="${i === 0 ? "key" : ""} walk"><time>${hhmm(l.dep)}</time>${dest(l)}まで歩く<small>徒歩${l.w}分（目安） → ${hhmm(l.arr)} 着</small></li>`
-    : `<li class="${i === 0 ? "key" : ""}"><time>${hhmm(l.dep)}</time>${l.from}からバス<small>${route(l.route)} → ${dest(l)} ${hhmm(l.arr)} 着</small></li>`));
+    : `<li class="${i === 0 ? "key" : ""}"><time>${hhmm(l.dep)}</time>${l.from}からバス${enOf(l.from)}<small>${route(l.route)} → ${dest(l)} ${hhmm(l.arr)} 着</small></li>`));
   if (margin > 0) items.push(`<li><time>${hhmm(ship.dep - margin)}</time>${SHIP ? "乗船" : "乗車"}の目安<small>出発の${margin}分前</small></li>`);
   items.push(`<li class="end"><time>${hhmm(ship.dep)}</time>${SHIP ? `${shipName} 出港` : `${PORTS[0]}発の${W.vehicle}`}<small>${SHIP && res.length === 2 ? "出る港（元町・岡田）は当日朝に決まります" : W.back}</small></li>`);
   $("m-timeline").innerHTML = items.join("");
@@ -538,7 +583,7 @@ function renderCourse(date, ports, ship, now, margin, here) {
     // 流れ
     const items = [`<li class="now"><time>${hhmm(now)}</time>いま・${here.short || here.name}</li>`];
     if (r.remain > 0) items.push(`<li class="gap-row"><div class="gap">ここでゆっくり ${stayText(r.remain)}</div></li>`);
-    const dst = (l) => (l.to === r.port && ports.length === 2 && !COURSE.includes(l.to) ? "出発港" : nameOf(l.to));
+    const dst = (l) => nameOf(l.to);
     r.seg.forEach((legs, i) => {
       legs.forEach((l) => items.push(l.walk
         ? `<li class="walk"><time>${hhmm(l.dep)}</time>${dst(l)}まで歩く<small>徒歩${l.w}分（目安）</small></li>`
@@ -657,7 +702,10 @@ function init() {
   const days = window.tripDays();
   const today = new Date();
   const todayStr = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
-  const sat = days.find((d) => d >= todayStr && new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)).getDay() === 6) || days[0];
+  // 例の日 = 今日からあとの最初の土曜。データの期間が終わっていたら、データの最後の土曜 (いちばん最初の日に戻らない)
+  const sats = days.filter((d) => weekday(d) === 6);
+  const sat = sats.find((d) => d >= todayStr) || sats[sats.length - 1] || days[days.length - 1];
+  DATA_END = todayStr > days[days.length - 1] ? days[days.length - 1] : null;
   const fmt = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
   $("date").value = fmt(sat);
   $("date").min = fmt(days[0]);
@@ -665,7 +713,8 @@ function init() {
   $("now").value = "11:30";
 
   fillShips();
-  $("date").addEventListener("change", () => { fillShips(); render(); });
+  $("date").addEventListener("change", () => { DEMO = false; fillShips(); render(); });
+  $("now").addEventListener("input", () => { DEMO = false; });
   ["here", "ship", "leaveAt", "now", "margin"].forEach((id) => $(id).addEventListener("input", render));
   document.querySelectorAll("input[name=port]").forEach((r) => r.addEventListener("change", render));
 
@@ -675,6 +724,13 @@ function init() {
     const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
     if (add) { addToPlan(add.dataset.add); e.stopPropagation(); return; }
     if (del) { COURSE.splice(+del.dataset.del, 1); render(); e.stopPropagation(); return; }
+    if (e.target.closest("[data-now]")) { useNow(); e.stopPropagation(); return; }
+    const pp = e.target.closest("[data-port]");
+    if (pp) {
+      const r = document.querySelector(`input[name=port][value="${pp.dataset.port}"]`);
+      if (r) { r.checked = true; render(); }
+      e.stopPropagation(); return;
+    }
     const v = e.target.closest("[data-view]");
     if (v) { VIEW = v.dataset.view; $("toast").hidden = true; closePlace(); render(); e.stopPropagation(); return; }
     if (e.target.id === "course-clear") { COURSE = []; render(); return; }
@@ -702,11 +758,16 @@ function init() {
         const d = (a - la) ** 2 + ((b - lo) * Math.cos(la * Math.PI / 180)) ** 2;
         if (d < bestD) { bestD = d; bestS = s; }
       }
+      const km = Math.sqrt(bestD) * 111;
+      // 地域の外 (いちばん近い場所から 2km 以上) なら、場所は変えずに知らせる
+      if (km > 2) {
+        showToast(`いまいる所は${D.name}の外のようです（${esc(bestS.short || bestS.name)}まで約${Math.round(km)}km）。場所は地図か一覧から選んでください`);
+        return;
+      }
       $("here").value = bestS.stop;
-      const n = new Date();
-      $("now").value = `${String(n.getHours()).padStart(2, "0")}:${String(n.getMinutes()).padStart(2, "0")}`;
-      render();
-    });
+      // 現在地を使うときは、日付と時刻も「いま」にする (例の土曜のままだと、今日は走らないバスで答えてしまう)
+      if (!useNow()) render();
+    }, () => showToast("現在地がわかりませんでした。場所は地図か一覧から選んでください"), { timeout: 10000, maximumAge: 60000 });
   });
   if (window.TabiMap) {
     window.TabiMap.init({

@@ -551,3 +551,30 @@ footer .sign { margin-top: 10px; font-size: 12px; color: var(--sea); font-weight
 
 /* 船の時刻表がまだ出ていない日の知らせ */
 .ship-sub { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; background: #fbf3e2; color: #6b4a10; font-size: 12px; line-height: 1.5; }
+
+/* 出る港の選び札: まだわからない / 元町港 149分 / 岡田港 79分 */
+.portpick { display: grid; grid-template-columns: .8fr 1fr 1fr; gap: 6px; margin: 10px 0 2px; }
+.portpick button { min-height: 44px; padding: 4px 6px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; }
+.portpick button b { display: block; font-size: 15px; color: var(--sea); font-variant-numeric: tabular-nums; }
+.portpick button[aria-pressed="true"] { border-color: var(--sea); background: var(--sea); color: #fff; }
+.portpick button[aria-pressed="true"] b { color: #fff; }
+.tl .tl-note { padding: 2px 0 6px; font-size: 12px; font-weight: 700; color: var(--sea); list-style: none; }
+
+/* 例の日時で計算しているときの一行 */
+.demo-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px; padding: 4px 4px 4px 10px; border-radius: 8px; background: #eef2f5; font-size: 12px; color: var(--muted); }
+.demo-row b { color: var(--ink); }
+.demo-row button { flex: none; min-height: 32px; padding: 0 10px; border: 1.5px solid var(--sea); border-radius: 8px; background: #fff; color: var(--sea); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+/* 地域タブ: 港の日ごとの変化 */
+.gain p { margin: 0 0 4px; font-weight: 700; }
+.gain ul { margin: 0; padding-left: 1.1em; font-size: 13px; line-height: 1.6; }
+.f-gain small, .f-what small { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+.sum-num small { font-size: 14px; }
+
+/* 地域タブの最初の一枚: この日、行けない観光地 */
+.nogo { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid var(--camellia); border-radius: 8px; background: #fbeeee; }
+.nogo.ok { border-left-color: var(--gain); background: #e7f3ec; }
+.nogo-h { margin: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.nogo-list { margin: 2px 0 4px; font-size: 17px; font-weight: 800; color: var(--ink); line-height: 1.4; }
+.nogo .sub { margin: 0; }
+.tl .en { font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: .01em; }

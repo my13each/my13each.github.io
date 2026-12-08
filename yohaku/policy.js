@@ -137,10 +137,22 @@
     return res;
   }
 
-  function total(res) {
-    let sum = 0;
-    for (const p of PORTS) for (const s of SPOTS) sum += res[p][s.stop]?.stay || 0;
-    return sum;
+  // 港の日ごとの成績。2つの港の日は足し合わせない (同じ日に両方の港から出ることはないので、足すと二重に数える)
+  const GOOD = 60; // 「ゆっくりできる」とみなす分
+  function stats(res, p) {
+    const v = SPOTS.map((s) => res[p][s.stop]?.stay);
+    return { good: v.filter((x) => x != null && x >= GOOD).length, reach: v.filter((x) => x != null).length, min: v.reduce((a, x) => a + (x || 0), 0) };
+  }
+  // 足したバスの効果 = いちばん効く港の日での増え方 (60分以上いられる所の数を先に、同じなら分の合計で比べる)
+  function gainOf(res, baseRes) {
+    let best = null;
+    for (const p of PORTS) {
+      const a = stats(res, p), b = stats(baseRes, p);
+      const g = { port: p, good: a.good - b.good, reach: a.reach - b.reach, min: a.min - b.min };
+      g.score = g.good * 10000 + g.reach * 1000 + g.min;
+      if (!best || g.score > best.score) best = g;
+    }
+    return best;
   }
 
   function context(date, inShip, outShip, margin) {
@@ -158,7 +170,6 @@
 
   // 効果の大きい1本を探す (全系統 × 10分刻み)
   function search(ctx, baseRes, from = 8 * 60, to = 17 * 60, step = 10) {
-    const baseTotal = total(baseRes);
     const cands = [];
     for (const pat of PATTERNS) {
       for (let t = from; t <= to; t += step) {
@@ -166,11 +177,11 @@
         const end = t + pat.offsets[pat.offsets.length - 1][1];
         if (end > 20 * 60) continue;
         const r = evaluate(ctx, { pattern: pat, start: t });
-        const gain = total(r) - baseTotal;
-        if (gain > 0) cands.push({ pattern: pat, start: t, gain, res: r });
+        const gain = gainOf(r, baseRes);
+        if (gain.score > 0) cands.push({ pattern: pat, start: t, gain, res: r });
       }
     }
-    cands.sort((a, b) => b.gain - a.gain || a.start - b.start);
+    cands.sort((a, b) => b.gain.score - a.gain.score || a.start - b.start);
     // 同じ路線からは1本だけ (見比べやすくするため)
     const picked = [];
     for (const c of cands) {
@@ -181,5 +192,5 @@
     return { picked, tried: PATTERNS.length * Math.floor((to - from) / step + 1) };
   }
 
-  window.TabiPolicy = { SPOTS, PORTS, PATTERNS, patternLabel, context, evaluate, total, search, hhmm };
+  window.TabiPolicy = { SPOTS, PORTS, PATTERNS, patternLabel, context, evaluate, stats, gainOf, GOOD, search, hhmm };
 })();
