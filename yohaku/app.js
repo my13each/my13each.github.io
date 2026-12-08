@@ -909,7 +909,9 @@ function openStreetView(stop) {
   $("sv-title").textContent = s.name;
   const body = $("sv-body");
   body.innerHTML = "";
-  if (url) {
+  if (!navigator.onLine) {
+    body.innerHTML = `<p class="sv-msg">電波がないため、ストリートビューは見られません。つながる場所で開いてください。</p>`;
+  } else if (url) {
     const f = document.createElement("iframe");
     f.src = url; f.title = `${s.name}のストリートビュー`;
     f.loading = "eager"; f.referrerPolicy = "no-referrer-when-downgrade"; f.allowFullscreen = true;

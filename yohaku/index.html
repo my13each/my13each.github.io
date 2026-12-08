@@ -6,6 +6,10 @@
 <!-- 応募 (2027-01-11) までは検索に出さない。提出するときにこの行を消す -->
 <meta name="robots" content="noindex, nofollow">
 <title>旅の余白 — あと何分、ここにいられる？</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12324a">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css?v=62">
 <style>
@@ -240,10 +244,14 @@
 <script src="maps-key.js?v=2"></script>
 <script src="region.js?v=13"></script>
 <script src="map.js?v=40"></script>
-<script src="app.js?v=47"></script>
+<script src="app.js?v=48"></script>
 <script src="policy.js?v=6"></script>
 <script src="policy-ui.js?v=21"></script>
 <script src="mode.js?v=9"></script>
+<script>
+// ホーム画面に置けるようにし、電波がなくても開けるようにする (sw.js)
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
 <script>
 // はじめの画面を閉じる: 地図の準備ができたら (早すぎても1秒は見せる。遅くても2.5秒で閉じる)。押せばすぐ閉じる
 (function () {
