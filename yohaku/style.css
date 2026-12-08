@@ -554,10 +554,12 @@ body.sv-open { overflow: hidden; }
   background: #12324a; color: #fff; font-size: 13px; box-shadow: 0 6px 20px rgba(8,24,38,.35);
 }
 .toast[hidden] { display: none !important; }
+#place-name:focus { outline: none; } /* 開いたときに読み上げのため移すだけ。押せる物ではない */
 .toast button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; color: #12324a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 @media (max-width: 899px) {
   /* スマホではシートの上端のすぐ上 (地図の下の端) に出す。答えの数字を覆わず、親指も届く */
   .toast { top: auto; bottom: calc(var(--peek) + 10px); }
+  .toast.low { bottom: 16px; }
 }
 
 /* ---- 色の見本 (スマホは地図の凡例を出さないので、一覧の上に出す) ---- */

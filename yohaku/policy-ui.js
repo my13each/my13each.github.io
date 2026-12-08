@@ -126,7 +126,7 @@
         ${week.map((w) => `<button type="button" data-day="${w.date}" class="${w.date === date ? "on" : ""}${w.n ? " bad" : ""}" aria-pressed="${w.date === date}" aria-label="${mdw(w.date)}：行けない観光地 ${w.n}か所">
           <span class="wd">${+w.date.slice(6)}<br>${"日月火水木金土"[weekday(w.date)]}</span><b>${w.n || "0"}</b></button>`).join("")}
       </div>
-      <p class="sub">${autoDay === date ? `データの期間で行けない観光地がいちばん多い日を最初に出しています。` : ""}数字は行けない観光地の数（帰りの${W.vehicle}は同じ時刻）。押すとその日に切りかわります</p>` : "";
+      <p class="sub">数字は行けない観光地の数。押すとその日を表示</p>` : "";
     const nogo = `<div class="nogo${ng.length ? "" : " ok"}">
       <p class="nogo-h">${mdw(date)}、${W.visitor}が行けない観光地</p>
       <p class="nogo-list">${ng.length ? ng.join("・") : "なし。どの観光地にも行けます"}</p>
@@ -141,12 +141,12 @@
           return `<div class="sum">
           <p class="label">${P.PORTS.length > 1 ? `${p}の日` : dayName(p)}に行けない</p>
           <p class="sum-num${no ? " bad" : ""}">${no}<small>か所</small>${extra && no !== noB ? ` <span class="delta up">${no - noB}か所</span>` : ""}</p>
-          <p class="sub">${P.GOOD / 60}時間以上いられる <b>${a.good}</b>/${n}${extra && a.good !== b.good ? diffBadge(a.good - b.good, "", "") : ""}・平均 ${avgText(a.min / n, true)}</p>
+          <p class="sub">${P.GOOD / 60}時間以上 <b>${a.good}</b>/${n}か所${extra && a.good !== b.good ? diffBadge(a.good - b.good, "", "") : ""}<br>平均 ${avgText(a.min / n, true)}</p>
         </div>`;
         }).join("")}
       </div>
       ${subNote ? `<p class="ship-sub">${subNote}</p>` : ""}
-      <p class="sub">バスだけで移動した場合。旅行者のページは「いまから」、ここは「${W.vehicle}で着いてから」の時間なので、数字は同じになりません</p>`;
+`;
 
     $("p-visitors").innerHTML = visitorsLine(date);
     $("p-gain").innerHTML = extra ? `<div class="gain">
@@ -215,9 +215,10 @@
     $("p-lead").innerHTML = SHIP
       ? "日帰りの観光客は、島の観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。"
       : `${D.anchors[0]}に${W.vehicle}で着いた日帰り客は、観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。`;
-    $("p-method").textContent = SHIP
+    const methodTail = `最初に出す日は、データの期間で行けない観光地がいちばん多い日。同じ週の7日は、帰りの${W.vehicle}を同じ時刻にしてくらべています。旅行者のページは「いまから」、ここは「${W.vehicle}で着いてから」の時間なので、数字は同じになりません。`;
+    $("p-method").textContent = (SHIP
       ? "計算方法：その日に走るバスだけを使い、行きの船が着いた港から各観光地へ最も早く着き、帰りの船に間に合う最後のバスで戻る場合の滞在時間。出発港が元町港・岡田港のどちらになる日も計算しています。"
-      : `計算方法：その日に走るバスだけを使い、${D.anchors[0]}から各観光地へ最も早く着き、帰りの${W.vehicle}に間に合う最後のバスで戻る場合の滞在時間。${W.vehicle}の時刻はオープンデータがないため入力してもらいます。`;
+      : `計算方法：その日に走るバスだけを使い、${D.anchors[0]}から各観光地へ最も早く着き、帰りの${W.vehicle}に間に合う最後のバスで戻る場合の滞在時間。${W.vehicle}の時刻はオープンデータがないため入力してもらいます。`) + methodTail;
     const fmt = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
     autoDay = worstDay(ymd($("date").value || fmt(days[0])));
     $("p-date").value = fmt(autoDay);

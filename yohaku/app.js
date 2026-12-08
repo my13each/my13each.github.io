@@ -428,8 +428,11 @@ function undoToast(msg, prev) { UNDO = prev; showToast(`${msg}<button type="butt
 function showToast(html) {
   const t = $("toast");
   t.innerHTML = html; t.hidden = false;
+  // シートを引き上げているときは画面の下に出す (中身の上に浮かせない)
+  t.classList.toggle("low", window.scrollY > 40);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
+  // 押せるボタンがある知らせは長めに残す
+  toastTimer = setTimeout(() => { t.hidden = true; }, t.querySelector("button") ? 9000 : 5000);
 }
 
 // 出る港の選び札 (大島: 元町・岡田は当日朝に決まる)。どちらの港の日でも、ここにいられる時間を並べて見せる
