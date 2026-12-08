@@ -12,7 +12,7 @@
   const toMin = (v) => { const [h, m] = v.split(":").map(Number); return h * 60 + m; };
   const stayText = (m) => (m == null ? "—" : m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}` : `${m}分`);
 
-  let extra = null, ctx = null, baseRes = null, cmp = null;
+  let extra = null, ctx = null, baseRes = null, week = [], found = [], autoDay = null;
 
   // 行けない観光地 (どの港の日でも行けない所は名前だけ、片方の港の日だけ行けない所は港を添える)
   function noGo(res) {
@@ -23,13 +23,39 @@
       return miss.length === P.PORTS.length ? name : `${name}（${miss.join("・")}の日）`;
     }).filter(Boolean);
   }
-  // くらべる日: 平日なら次の土曜、土日なら次の平日 (帰りの便は同じ時刻とみなす)
-  function compareDay(date, inS, outS, margin) {
-    const days = window.tripDays(), we = (d) => [0, 6].includes(weekday(d));
-    const want = (d) => (we(date) ? !we(d) : weekday(d) === 6);
-    const other = days.find((d) => d > date && want(d)) || [...days].reverse().find(want);
-    if (!other) return null;
-    return { date: other, list: noGo(P.evaluate(P.context(other, inS, outS, margin))) };
+  // その週の各日に、行けない観光地がいくつあるか (帰りの便は同じ時刻とみなす。曜日でバスが変わる分だけを見る)
+  function weekOf(date, inS, outS, margin) {
+    const days = new Set(window.tripDays());
+    const d0 = new Date(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6));
+    d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); // 月曜から
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(d0); d.setDate(d0.getDate() + i);
+      const k = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      if (days.has(k)) out.push({ date: k, n: noGo(P.evaluate(P.context(k, inS, outS, margin))).length });
+    }
+    return out;
+  }
+  // ふだん選ばれる便 (fillShips と同じ選び方)
+  function defaultShips(date) {
+    if (!SHIP) return { inS: { arr: toMin(D.defaultIn || "10:00") }, outS: { dep: toMin(D.defaultOut || "17:00") } };
+    const i = shipsIn(date), o = shipsOut(date);
+    return {
+      inS: i.find((s) => s.from === "東京・竹芝" && s.arr < 11 * 60) || i[0],
+      outS: o.find((s) => s.dep >= 14 * 60 && s.to === "東京・竹芝" && s.ship.includes("ジェット")) || o[0],
+    };
+  }
+  // 最初に開く日: 指定日から先で、行けない観光地がいちばん多い日 (どの日も0なら指定日のまま)
+  function worstDay(from) {
+    let best = null;
+    for (const d of window.tripDays()) {
+      if (d < from) continue;
+      const { inS, outS } = defaultShips(d);
+      if (!inS || !outS) continue;
+      const n = noGo(P.evaluate(P.context(d, inS, outS, D.margin))).length;
+      if (!best || n > best.n) best = { d, n };
+    }
+    return best && best.n > 0 ? best.d : from;
   }
 
   const shipsOn = (date) => D.ships[window.shipDay(date).key] || [];
@@ -72,7 +98,8 @@
     if (!inS || !outS) { $("p-summary").innerHTML = `<p class='sub'>この日の${W.vehicle}のデータがありません。</p>`; return; }
     ctx = P.context(date, inS, outS, margin);
     baseRes = P.evaluate(ctx);
-    cmp = compareDay(date, inS, outS, margin);
+    week = weekOf(date, inS, outS, margin);
+    found = [];
     $("p-found").innerHTML = "";
     show();
   }
@@ -89,32 +116,48 @@
       const parts = [];
       if (a.good !== b.good) parts.push(`${P.GOOD}分以上いられる所 <b>${b.good} → ${a.good}か所</b>`);
       if (a.reach !== b.reach) parts.push(`行ける所 ${b.reach} → ${a.reach}か所`);
-      parts.push(`いられる時間 計 <b>${a.min - b.min >= 0 ? "+" : ""}${a.min - b.min}分</b>`);
+      parts.push(`観光地にいられる時間の合計 <b>${a.min - b.min >= 0 ? "+" : ""}${a.min - b.min}分</b>`);
       return `<li>${dayName(p)}：${parts.join("、")}</li>`;
     }).join("") : "";
 
+    const date = ymd($("p-date").value);
     const ng = noGo(baseRes);
-    const nogoCard = `<div class="nogo${ng.length ? "" : " ok"}">
-      <p class="nogo-h">この日、${W.visitor}が行けない観光地</p>
-      <p class="nogo-list">${ng.length ? ng.join("・") : "なし（どの観光地にも行けます）"}</p>
-      ${cmp ? `<p class="sub">${mdw(cmp.date)}なら：${cmp.list.length ? cmp.list.join("・") : "なし"}（帰りの${W.vehicle}は同じ時刻として計算）</p>` : ""}
-      ${visitorsLine(ymd($("p-date").value))}
+    const chips = week.length > 1 ? `<div class="week" role="group" aria-label="同じ週のほかの日">
+        ${week.map((w) => `<button type="button" data-day="${w.date}" class="${w.date === date ? "on" : ""}${w.n ? " bad" : ""}" aria-pressed="${w.date === date}" aria-label="${mdw(w.date)}：行けない観光地 ${w.n}か所">
+          <span class="wd">${+w.date.slice(6)}<br>${"日月火水木金土"[weekday(w.date)]}</span><b>${w.n || "0"}</b></button>`).join("")}
+      </div>
+      <p class="sub">${autoDay === date ? `データの期間で行けない観光地がいちばん多い日を最初に出しています。` : ""}数字は行けない観光地の数（帰りの${W.vehicle}は同じ時刻）。押すとその日に切りかわります</p>` : "";
+    const nogo = `<div class="nogo${ng.length ? "" : " ok"}">
+      <p class="nogo-h">${mdw(date)}、${W.visitor}が行けない観光地</p>
+      <p class="nogo-list">${ng.length ? ng.join("・") : "なし。どの観光地にも行けます"}</p>
+      ${chips}
     </div>`;
 
-    $("p-summary").innerHTML = `${nogoCard}
+    $("p-summary").innerHTML = `${nogo}
       <div class="sum-grid${P.PORTS.length < 2 ? " one" : ""}">
         ${P.PORTS.map((p) => {
           const a = P.stats(res, p), b = P.stats(baseRes, p);
+          const no = n - a.reach, noB = n - b.reach;
           return `<div class="sum">
-          <p class="label">${dayName(p)}</p>
-          <p class="sum-num">${a.good}<small>/${n}か所</small>${extra && a.good !== b.good ? diffBadge(a.good - b.good, "", "か所") : ""}</p>
-          <p class="sub">行ける観光地 <b>${a.reach}</b>/${n}・平均 ${avgText(a.min / n, true)}</p>
+          <p class="label">${P.PORTS.length > 1 ? `${p}の日` : dayName(p)}に行けない</p>
+          <p class="sum-num${no ? " bad" : ""}">${no}<small>か所</small>${extra && no !== noB ? ` <span class="delta up">${no - noB}か所</span>` : ""}</p>
+          <p class="sub">${P.GOOD / 60}時間以上いられる <b>${a.good}</b>/${n}${extra && a.good !== b.good ? diffBadge(a.good - b.good, "", "") : ""}・平均 ${avgText(a.min / n, true)}</p>
         </div>`;
         }).join("")}
       </div>
       ${subNote ? `<p class="ship-sub">${subNote}</p>` : ""}
-      <p class="sub">大きな数字は、${W.visitor}が<b>${P.GOOD}分以上</b>いられる観光地の数（バスだけで移動した場合）。旅行者のページは「いまから」、ここは「${W.vehicle}で着いてから」の時間なので、数字は同じになりません</p>
-      ${extra ? `<div class="gain"><p>バスを1本足すと</p><ul>${changes}</ul></div>` : ""}`;
+      <p class="sub">バスだけで移動した場合。旅行者のページは「いまから」、ここは「${W.vehicle}で着いてから」の時間なので、数字は同じになりません</p>`;
+
+    $("p-visitors").innerHTML = visitorsLine(date);
+    $("p-gain").innerHTML = extra ? `<div class="gain">
+        <p>いま試している1本：<b class="t">${hhmm(extra.start)} 発</b> ${P.patternLabel(extra.pattern)}</p>
+        <ul>${changes}</ul>
+        <button type="button" class="ghost" data-reset>足したバスを取り消す</button>
+      </div>` : "";
+    document.querySelectorAll("#p-found button[data-i]").forEach((b) => {
+      const c = found[+b.dataset.i], on = !!extra && c.pattern === extra.pattern && c.start === extra.start;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    });
 
     const rows = P.SPOTS.map((s) => {
       const cell = (p) => {
@@ -128,10 +171,6 @@
     const head = P.PORTS.length > 1 ? P.PORTS.map((p) => `<th>${p}の日</th>`).join("") : "<th>いられる時間</th>";
     $("p-table").innerHTML = `<thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody>`;
 
-    $("p-extra-state").textContent = extra
-      ? `いま試している1本：${hhmm(extra.start)} 発 ${P.patternLabel(extra.pattern)}`
-      : "";
-    $("p-reset").hidden = !extra;
 
     if (window.TabiMap) window.TabiMap.updatePolicy({ spots: P.SPOTS, res, baseRes, extra });
   }
@@ -180,7 +219,8 @@
       ? "計算方法：その日に走るバスだけを使い、行きの船が着いた港から各観光地へ最も早く着き、帰りの船に間に合う最後のバスで戻る場合の滞在時間。出発港が元町港・岡田港のどちらになる日も計算しています。"
       : `計算方法：その日に走るバスだけを使い、${D.anchors[0]}から各観光地へ最も早く着き、帰りの${W.vehicle}に間に合う最後のバスで戻る場合の滞在時間。${W.vehicle}の時刻はオープンデータがないため入力してもらいます。`;
     const fmt = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
-    $("p-date").value = $("date").value || fmt(days[0]);
+    autoDay = worstDay(ymd($("date").value || fmt(days[0])));
+    $("p-date").value = fmt(autoDay);
     $("p-date").min = fmt(days[0]); $("p-date").max = fmt(days[days.length - 1]);
     fillShips();
     fillPatterns();
@@ -191,7 +231,13 @@
     $("p-try").addEventListener("click", () => {
       applyExtra(P.PATTERNS[+$("p-pattern").value], toMin($("p-start").value || "14:10"));
     });
-    $("p-reset").addEventListener("click", () => { extra = null; show(); });
+    $("p-gain").addEventListener("click", (e) => { if (e.target.closest("[data-reset]")) { extra = null; show(); } });
+    $("p-summary").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-day]");
+      if (!b || b.classList.contains("on")) return;
+      $("p-date").value = fmt(b.dataset.day);
+      fillShips(); extra = null; recalc();
+    });
     $("p-search").addEventListener("click", () => {
       const btn = $("p-search");
       btn.disabled = true; btn.textContent = "計算中…";
@@ -203,21 +249,27 @@
           box.innerHTML = `<p class="sub">${r.tried}通りを試しましたが、1本足して変わる組み合わせはありませんでした。帰りの${W.vehicle}の時刻が決め手になっています。</p>`;
           return;
         }
-        box.innerHTML = `<p class="sub">${r.tried.toLocaleString()}通りを計算した上位。数字は、いちばん効く港の日で増える分</p>`;
+        const ng = noGo(baseRes);
+        const stuck = ng.length && !r.picked.some((c) => c.gain.reach > 0)
+          ? `<p class="stuck">1本足すだけでは、行けない観光地（${ng.join("・")}）は減りません</p>` : "";
+        box.innerHTML = `${stuck}<p class="sub">${r.tried.toLocaleString()}通りを計算した上位。いちばん上の1本を試しています。ほかの1本も押すと試せます（並びは、行けない観光地が減る順 → 時間が増える順${P.PORTS.length > 1 ? "。数字は、いちばん効く港の日の分" : ""}）</p>`;
         const ol = document.createElement("ol");
         ol.className = "found";
-        r.picked.forEach((c) => {
+        found = r.picked;
+        r.picked.forEach((c, i) => {
           const li = document.createElement("li");
           const b = document.createElement("button");
-          b.type = "button";
+          b.type = "button"; b.dataset.i = i;
           const g = c.gain;
-          const big = g.good > 0 ? `+${g.good}か所` : g.reach > 0 ? `行ける所 +${g.reach}` : `+${g.min}分`;
-          b.innerHTML = `<span class="f-gain">${big}<small>${P.PORTS.length > 1 ? `${g.port}の日` : ""}</small></span><span class="f-what"><b>${hhmm(c.start)} 発</b> ${P.patternLabel(c.pattern)}${g.good > 0 ? `<small>いられる時間 計 +${g.min}分</small>` : ""}</span>`;
+          const big = g.reach > 0 ? `行けない −${g.reach}` : g.good > 0 ? `+${g.good}か所` : `+${g.min}分`;
+          b.innerHTML = `<span class="f-gain">${big}<small>${P.PORTS.length > 1 ? `${g.port}の日` : ""}</small></span><span class="f-what"><b>${hhmm(c.start)} 発</b> ${P.patternLabel(c.pattern)}${g.reach > 0 || g.good > 0 ? `<small>いられる時間の合計 +${g.min}分</small>` : ""}</span>`;
           b.addEventListener("click", () => applyExtra(c.pattern, c.start));
           li.appendChild(b); ol.appendChild(li);
         });
         box.appendChild(ol);
         applyExtra(r.picked[0].pattern, r.picked[0].start);
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        $("p-gain").scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
       }, 30);
     });
     recalc();

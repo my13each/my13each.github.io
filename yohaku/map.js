@@ -21,7 +21,7 @@
     return "#c8323c";
   }
   // 一覧・カードと同じ書き方にそろえる (2時間 / 1時間55分 / 36分)
-  const stayLabel = (m) => (m == null ? "×" : m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ""}` : `${m}分`);
+  const stayLabel = (m) => (m == null ? "行けない" : m >= 60 ? `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ""}` : `${m}分`);
 
   function routeFeatures() {
     const seen = new Set(), feats = [];
@@ -94,10 +94,22 @@
     };
   }
 
+  // 地図に重なる部品 (上の見出し・PC の凡例) の下に目印が入らないよう、そのぶん内側に合わせる
+  function fitPadding() {
+    if (MOBILE) {
+      const top = document.querySelector(".top");
+      return { top: Math.max(104, (top ? top.getBoundingClientRect().bottom : 90) + 48), bottom: 40, left: 28, right: 56 };
+    }
+    const lg = document.querySelector(".legend");
+    const w = lg && lg.offsetParent ? lg.offsetWidth + 34 : 40;
+    return { top: 56, bottom: 40, left: w, right: 60 };
+  }
+
   function init(o) {
     opts = o;
     const el = document.getElementById("map");
     if (!el || !window.maplibregl) return;
+    el.setAttribute("aria-label", `${D.name}の地図`);
     map = new maplibregl.Map({
       container: el,
       style: {
@@ -113,13 +125,13 @@
         })),
       },
       bounds: D.bounds,
-      fitBoundsOptions: { padding: MOBILE ? { top: 104, bottom: 40, left: 28, right: 52 } : 40 },
+      fitBoundsOptions: { padding: fitPadding() },
       attributionControl: { compact: MOBILE },
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(basemapControl(), "top-right");
     map.on("click", () => opts.onBlank && opts.onBlank());
-    map.on("zoomend", () => declutter());
+    map.on("moveend", () => declutter());
     // 地図の絵が出そろったら、はじめの画面に知らせる
     map.once("idle", () => document.dispatchEvent(new Event("tabi:mapready")));
     map.on("load", () => {
@@ -179,25 +191,77 @@
     if (title) el.title = title;
     if (onClick) el.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
     // 重なったときに名前を残す順: いまここ > プランの番号 > ほか
-    el.dataset.pri = cls.includes("here") ? 3 : html.includes("mk-num") ? 2 : 1;
+    el.dataset.pri = cls.includes("here") ? 3 : html.includes("mk-num") || cls.includes("flag") ? 2 : 1;
     // 狭い画面では、横にずらす量を半分に (端で切れないように)
     const off = offset && MOBILE ? [offset[0] / 2, offset[1] / 2] : offset;
     const m = new maplibregl.Marker({ element: el, anchor: "bottom", offset: off || [0, 0] }).setLngLat(lngLat).addTo(map);
+    m.base = off || [0, 0];
     // 読み上げは MapLibre の既定 "Map marker" ではなく、場所といられる時間にする
     el.setAttribute("aria-label", title || el.textContent.trim());
     markers.push(m);
   }
 
-  // 目印どうしが重なったら、優先度の低いほうの名前の札をたたむ (時間の札は残す)
+  // 目印どうしが重なったら、優先度の低いほうの名前の札を横 (右→左) に逃がす。
+  // それでも重なるときだけ名前をたたむ。時間の札 (色の丸) の位置は動かさない。
+  // 地図に重なる部品 (見出し・地図のボタン・凡例) も「ふさがっている所」として扱う
   function declutter() {
-    const els = markers.map((m) => m.getElement()).filter((el) => el.classList.contains("mk"));
-    els.forEach((el) => el.classList.remove("compact"));
-    els.sort((a, b) => b.dataset.pri - a.dataset.pri);
-    const taken = [];
-    const hit = (r) => taken.some((t) => r.left < t.right - 2 && r.right > t.left + 2 && r.top < t.bottom - 2 && r.bottom > t.top + 2);
-    for (const el of els) {
-      let r = el.getBoundingClientRect();
-      if (hit(r) && el.querySelector(".mk-name")) { el.classList.add("compact"); r = el.getBoundingClientRect(); }
+    if (!map) return;
+    const box = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    const taken = [...document.querySelectorAll(".maplibregl-ctrl-top-right .maplibregl-ctrl, .legend")]
+      .filter((e) => e.offsetParent).map((e) => box(e.getBoundingClientRect()));
+    const top = document.querySelector(".top");
+    if (MOBILE && top) taken.push(box(top.getBoundingClientRect()));
+    const v = map.getContainer().getBoundingClientRect();
+    const out = (r) => r.left < v.left + 2 || r.right > v.right - 2 || r.top < v.top + 2 || r.bottom > v.bottom - 2;
+    const hit = (r) => out(r) || taken.some((t) => r.left < t.right - 2 && r.right > t.left + 2 && r.top < t.bottom - 2 && r.bottom > t.top + 2);
+    // どこも空いていないときは、重なる面積がいちばん小さい置き方にする
+    const cost = (r) => (out(r) ? 1e6 : 0) + taken.reduce((a, t) =>
+      a + Math.max(0, Math.min(r.right, t.right) - Math.max(r.left, t.left)) * Math.max(0, Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top)), 0);
+    const rectOf = (el) => box(el.getBoundingClientRect());
+
+    // 足したバスの札: 下 → 上 → 左 → 右 の順に空いている所へ
+    const start = markers.find((m) => m.getElement().classList.contains("mk-start"));
+    if (start) {
+      const el = start.getElement();
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const tries = [[0, 10], [0, -h - 14], [-w / 2 - 14, -h / 2], [w / 2 + 14, -h / 2]];
+      let r;
+      for (const o of tries) { start.setOffset(o); r = rectOf(el); if (!hit(r)) break; }
+      taken.push(r);
+    }
+
+    const ms = markers.filter((m) => m.getElement().classList.contains("mk"));
+    ms.forEach((m) => { m.getElement().classList.remove("compact", "nm-r", "nm-l"); m.setOffset(m.base); });
+    ms.sort((a, b) => b.getElement().dataset.pri - a.getElement().dataset.pri);
+    for (const m of ms) {
+      const el = m.getElement(), dot = el.querySelector(".mk-dot, .mk-here");
+      const canMove = el.querySelector(".mk-name") && el.dataset.pri < 3 && dot;
+      let r = rectOf(el);
+      if (dot && hit(r)) {
+        const d0 = dot.getBoundingClientRect();
+        // 名前を横へ → 名前ごと少しずらす (札2つぶんまで) → 名前をたたむ。
+        // 名前のない札をずらすと別の場所の時間に見えるので、ずらすのは名前つきのときだけ
+        const h = d0.height + 4, w = d0.width / 2 + 6;
+        const shifts = [1, 2].flatMap((k) => [[0, -h], [0, h], [w, 0], [-w, 0]].map(([x, y]) => ["", [x * k, y * k]]));
+        const side = ["nm-r", "nm-l"].flatMap((c) => [[c], [c, [0, -h]], [c, [0, h]]]);
+        const tries = canMove ? [[""], ...side, ...shifts, ["compact"]] : [[""], ...shifts];
+        const place = ([cls, shift]) => {
+          el.classList.remove("nm-r", "nm-l", "compact"); if (cls) el.classList.add(cls);
+          m.setOffset(m.base);
+          const d1 = dot.getBoundingClientRect();
+          const [sx, sy] = shift || [0, 0];
+          m.setOffset([m.base[0] + d0.left - d1.left + sx, m.base[1] + d0.bottom - d1.bottom + sy]);
+          return rectOf(el);
+        };
+        let best = null;
+        for (const t of tries) {
+          r = place(t);
+          if (!hit(r)) { best = null; break; }
+          const c = cost(r);
+          if (!best || c < best.c) best = { t, c };
+        }
+        if (best) r = place(best.t);
+      }
       taken.push(r);
     }
   }
@@ -235,7 +299,7 @@
       const gain = PORTS.reduce((a, p) => Math.max(a, (res[p][s.stop]?.stay || 0) - (baseRes[p][s.stop]?.stay || 0)), 0);
       const tip = PORTS.map((p) => `${p}の日 ${res[p][s.stop] ? res[p][s.stop].stay + "分" : "行けない"}`).join(" / ");
       marker(
-        `${gain ? `<span class="delta up">+${gain}分</span>` : ""}<span class="mk-name">${s.name}</span><span class="mk-dot" style="background:${stayColor(stay)}">${stayLabel(stay)}</span>`,
+        `${gain ? `<span class="delta up">+${gain}分</span>` : ""}<span class="mk-name">${s.name}</span><span class="mk-dot${stay == null ? " none" : ""}" style="background:${stayColor(stay)}">${stayLabel(stay)}</span>`,
         "spot policy", [lo, la], null, `${s.name}：${tip}`, OFFSET[s.stop],
       );
     }
@@ -275,7 +339,7 @@
       const isDep = PORTS.includes(s.stop) && (portSel === "both" || portSel === s.stop);
       const nm = isDep ? `${ICON} ${s.stop}${portSel === "both" ? "" : " から出発"}` : (s.short || s.name);
       marker(
-        `<span class="mk-name${isDep ? " dep" : ""}">${nm}</span><span class="mk-dot${course && !num ? " dim" : ""}" style="background:${course && !num ? "#b8c1c8" : stayColor(stay)}">${num ? `<b class="mk-num">${num}</b>` : ""}${course && !num ? "—" : stayLabel(stay)}</span>`,
+        `<span class="mk-name${isDep ? " dep" : ""}">${nm}</span><span class="mk-dot${course && !num ? " dim" : stay == null ? " none" : ""}" style="background:${course && !num ? "#b8c1c8" : stayColor(stay)}">${num ? `<b class="mk-num">${num}</b>` : ""}${course && !num ? "—" : stayLabel(stay)}</span>`,
         "spot" + (PORTS.includes(s.stop) ? " port" : ""),
         [lo, la],
         () => opts.onPick(s.stop),
@@ -312,7 +376,7 @@
   function resize() {
     if (!map) return;
     map.resize();
-    if (!fitted && map.getContainer().clientWidth > 0) { fitted = true; map.fitBounds(D.bounds, { padding: MOBILE ? { top: 104, bottom: 40, left: 28, right: 52 } : 40, duration: 0 }); }
+    if (!fitted && map.getContainer().clientWidth > 0) { fitted = true; map.fitBounds(D.bounds, { padding: fitPadding(), duration: 0 }); }
   }
   window.TabiMap = { init, update, updatePolicy, setMode, resize };
 })();

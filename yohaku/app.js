@@ -182,11 +182,18 @@ function showShipNote(date) {
   if (note) $("m-cond")?.insertAdjacentHTML("afterend", `<p class="ship-sub">${note}</p>`);
   // はじめは「例」の日時 (次の土曜 11:30) で計算している。現地で使う人が気づけるように、いつも書いておく
   if (DEMO) $("m-cond")?.insertAdjacentHTML("afterend",
-    `<p class="demo-row"><span>${DATA_END ? `時刻表データが${mdw(DATA_END)}までのため、` : ""}例として <b>${mdw(date)} ${$("now").value}</b> で計算しています</span>${DATA_END ? "" : `<button type="button" data-now>いまの時刻で</button>`}</p>`);
+    `<p class="demo-row"><span>${DATA_END ? `時刻表データが${mdw(DATA_END)}までのため、` : ""}例として${DATA_END || weekday(date) !== 6 ? "" : "次の土曜"} <b>${mdw(date)} ${$("now").value}</b> で計算しています</span>${DATA_END ? "" : `<button type="button" data-now>いまの時刻で</button>`}</p>`);
+  else if (DEMO_AT) $("m-cond")?.insertAdjacentHTML("afterend",
+    `<p class="demo-row"><span><b>${mdw(date)} ${$("now").value}</b> で計算しています</span><button type="button" data-demo>例に戻す</button></p>`);
+}
+function backToDemo() {
+  $("date").value = DEMO_AT.date; $("now").value = DEMO_AT.now;
+  DEMO = true;
+  fillShips(); render();
 }
 
 // ---- 「例」の日時か、いまの日時か ----
-let DEMO = true, DATA_END = null; // DATA_END: 今日がデータの期間より後なら、その最後の日
+let DEMO = true, DATA_END = null, DEMO_AT = null; // DEMO_AT: 「例に戻す」で戻す日時。DATA_END: 今日がデータの期間より後なら、その最後の日
 const keyOf = (n) => `${n.getFullYear()}${String(n.getMonth() + 1).padStart(2, "0")}${String(n.getDate()).padStart(2, "0")}`;
 const dashed = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
 // 日付と時刻を「いま」にする。今日の時刻表データがなければ、例のまま知らせる
@@ -194,6 +201,12 @@ function useNow() {
   const n = new Date(), key = keyOf(n);
   if (!window.tripDays().includes(key)) {
     showToast(`今日（${mdw(key)}）の時刻表データがないため、例の日時のままです`);
+    return false;
+  }
+  const nowMin = n.getHours() * 60 + n.getMinutes(), margin = Number($("margin").value) || 0;
+  const last = SHIP ? Math.max(-1, ...shipsOut(key).map((s) => s.dep)) : toMin($("leaveAt").value || D.defaultOut || "17:00");
+  if (last < 0 || nowMin > last - margin) {
+    showToast(`今日の最後の${SHIP ? "船" : W.vehicle}にはもう間に合わないため、例の日時のまま見せます`);
     return false;
   }
   $("date").value = dashed(key);
@@ -271,7 +284,21 @@ function bigCard(r, label, now) {
   return div;
 }
 
+// プランは端末に残す (読み込み直しても消えない)。地域ごとに別
+const PLAN_KEY = () => `tabi.plan.${D.id}`;
+function savePlan() { try { localStorage.setItem(PLAN_KEY(), JSON.stringify({ c: COURSE, m: MIN_STAY, h: $("here").value })); } catch { /* 保存できなくても動く */ } }
+function loadPlan() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PLAN_KEY()) || "null");
+    if (!v) return;
+    COURSE = (v.c || []).filter((st, i, a) => spotOf(st) && a.indexOf(st) === i);
+    if ([15, 30, 45, 60, 90].includes(v.m)) MIN_STAY = v.m;
+    if (v.h && SPOTS.some((s) => s.stop === v.h)) $("here").value = v.h;
+  } catch { /* 読めなければ空のまま */ }
+}
+
 function render() {
+  savePlan();
   const date = ymd($("date").value);
   const now = toMin($("now").value || "11:30");
   const margin = Number($("margin").value) || 0;
@@ -347,13 +374,19 @@ const route = (r) => (r || "").replace(/^[Ａ-Ｚ]\s*/, "");
 // 停留所名の英語 (GTFS の translations にある所だけ)。バス停の表示と見比べられるように小さく添える
 const enOf = (n) => (D.stopsEn && D.stopsEn[n] ? ` <span class="en" lang="en">${D.stopsEn[n]}</span>` : "");
 
+// 条件の行のアイコン (絵文字ではなく線の絵。文字と同じ色になる)
+const ICON_PIN = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="6.6" r="1.6" fill="currentColor"/></svg>`;
+const ICON_EYE = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>`;
+const ICON_EDIT = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.6-2.8L10.8 3a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2L5.8 12.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
 // ---- スマホ: 答えの数字と、いま → バス → 出発 の流れ ----
 // スマホの条件の行 (押すと、その場所・時刻・帰りの便を変えるフォームがすぐ下に開く)
 function condButton(here, now, ship, shipName) {
   const open = document.body.classList.contains("setup-open");
   return `<button type="button" class="m-cond" id="m-cond" aria-controls="setup" aria-expanded="${open}">
-      <span>📍 <u>${here.short || here.name}</u> · ${hhmm(now)}</span>
-      <span>帰り <u>${hhmm(ship.dep)} の${shipName}</u> ${open ? "閉じる ▲" : "✎"}</span></button>`;
+      <span class="c-here">${ICON_PIN}<b>${here.short || here.name}</b>${hhmm(now)}</span>
+      <span class="c-ship">帰り <b>${hhmm(ship.dep)} の${shipName}</b></span>
+      <span class="c-edit">${ICON_EDIT}<span>${open ? "閉じる" : "変える"}</span></span></button>`;
 }
 
 function toggleSetup() {
@@ -361,8 +394,7 @@ function toggleSetup() {
   const b = $("m-cond");
   if (b) {
     b.setAttribute("aria-expanded", String(open));
-    const tail = b.lastElementChild;
-    tail.innerHTML = tail.innerHTML.replace(open ? "✎" : "閉じる ▲", open ? "閉じる ▲" : "✎");
+    b.querySelector(".c-edit > span").textContent = open ? "閉じる" : "変える";
   }
   // 開いたら、答えのすぐ下に出したフォームが見えるところまでシートを上げる
   if (open) {
@@ -391,11 +423,13 @@ function planLine(date, ports, ship, now, margin, here) {
 }
 
 let toastTimer = 0;
+let UNDO = null;
+function undoToast(msg, prev) { UNDO = prev; showToast(`${msg}<button type="button" data-undo>元に戻す</button>`); }
 function showToast(html) {
   const t = $("toast");
   t.innerHTML = html; t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 5000);
 }
 
 // 出る港の選び札 (大島: 元町・岡田は当日朝に決まる)。どちらの港の日でも、ここにいられる時間を並べて見せる
@@ -437,6 +471,10 @@ function renderHero(res, ship, here, now, margin, extra = "") {
   r0.legs.forEach((l, i) => items.push(l.walk
     ? `<li class="${i === 0 ? "key" : ""} walk"><time>${hhmm(l.dep)}</time>${dest(l)}まで歩く<small>徒歩${l.w}分（目安） → ${hhmm(l.arr)} 着</small></li>`
     : `<li class="${i === 0 ? "key" : ""}"><time>${hhmm(l.dep)}</time>${l.from}からバス${enOf(l.from)}<small>${route(l.route)} → ${dest(l)} ${hhmm(l.arr)} 着</small></li>`));
+  // 着いてから出発までが長いとき: そこで待つことになる (これより遅いバスがないため)
+  const lastArr = r0.legs.length ? r0.legs[r0.legs.length - 1].arr : null;
+  const wait = lastArr != null ? ship.dep - margin - lastArr : 0;
+  if (wait >= 30) items.push(`<li class="wait-row"><div class="wait">${r0.port}で <b>${stayText(wait)}</b> 待ちます<small>これより遅く出て間に合うバスがないため</small></div></li>`);
   if (margin > 0) items.push(`<li><time>${hhmm(ship.dep - margin)}</time>${SHIP ? "乗船" : "乗車"}の目安<small>出発の${margin}分前</small></li>`);
   items.push(`<li class="end"><time>${hhmm(ship.dep)}</time>${SHIP ? `${shipName} 出港` : `${PORTS[0]}発の${W.vehicle}`}<small>${SHIP && res.length === 2 ? "出る港（元町・岡田）は当日朝に決まります" : W.back}</small></li>`);
   $("m-timeline").innerHTML = items.join("");
@@ -451,7 +489,7 @@ function yohakuBar(r, ship, now, margin) {
   const lab = (t, html, align) => `<span style="left:${at(t)}%;transform:translateX(${align})">${html}</span>`;
   return `<div class="ybar-wrap" aria-hidden="true">
     <div class="ybar"><i class="free" style="flex:${free}"></i>${bus ? `<i class="bus" style="flex:${bus}"></i>` : ""}<i class="wait" style="flex:${wait}"></i></div>
-    <div class="ylab">${lab(now, "<b>" + hhmm(now) + "</b> いま", "0")}${r.legs.length && at(r.leave) > 22 && at(r.leave) < 72 ? lab(r.leave, "<b>" + hhmm(r.leave) + "</b> " + (r.legs[0].walk ? "歩く" : "バス"), "-50%") : ""}${lab(end, "<b>" + hhmm(end) + "</b> 出発", "-100%")}</div>
+    <div class="ylab">${lab(now, "<b>" + hhmm(now) + "</b> いま", "0")}${r.legs.length && at(r.leave) > 22 && at(r.leave) < 62 ? lab(r.leave, "<b>" + hhmm(r.leave) + "</b> " + (r.legs[0].walk ? "歩く" : "バス"), "-50%") : ""}${lab(end, "<b>" + hhmm(end) + "</b> 出発", "-100%")}</div>
   </div>`;
 }
 
@@ -463,7 +501,7 @@ function renderBars(res, ship, here, now) {
     const alt = res[1] && { ...res[1].others[i], port: res[1].port };
     const pick = alt && (alt.stay ?? -1) < (o.stay ?? -1) ? alt : o;
     const other = alt && (pick === alt ? { ...o, port: res[0].port } : alt);
-    rows.push({ ...pick, other: other && other.stay !== pick.stay ? other : null, add: pick.stay != null });
+    rows.push({ ...pick, other: other && other.stay !== pick.stay ? other : null, add: pick.stay != null && pick.stay >= MIN_STAY });
   });
   rows.sort((x, y) => (y.stay ?? -1) - (x.stay ?? -1));
   rows.forEach((r) => { const i = COURSE.indexOf(r.spot.stop); if (i >= 0) { r.inCourse = i; r.add = false; } });
@@ -567,7 +605,7 @@ function renderCourse(date, ports, ship, now, margin, here) {
     LAST_REMAIN = null;
     $("m-hero").innerHTML = `${cond}<p class="huge"><span class="nobus">このプランは<br>回りきれません</span></p>
       <p class="go">${failName ? `${failName}に${MIN_STAY}分いる時間が取れません` : "いまから出ても間に合いません"}</p>
-      ${swap ? `<p class="hero-sub">順番を入れ替えると回れます <button type="button" class="ghost" id="course-swap">入れ替える</button></p>` : `<p class="hero-sub">最低限いたい時間を短くするか、行き先を減らしてください</p>`}`;
+      ${swap ? `<p class="hero-sub">順番を入れ替えると回れます <button type="button" class="ghost" id="course-swap">入れ替える</button></p>` : `<p class="hero-sub">${failName ? "最低限いたい時間を短くするか、行き先を減らしてください" : `行き先を減らすか、${DEMO ? "" : "日時を変えて"}帰りの${SHIP ? "船" : W.vehicle}を遅いものにしてください`}</p>`}`;
     $("m-timeline").innerHTML = "";
     $("answer").className = "answer";
     $("answer").innerHTML = `<div class="big none"><p class="label">コース</p><p class="num">このプランは<br>回りきれません</p><p class="go">${failName ? `${failName}に${MIN_STAY}分いる時間が取れません。` : "いまから出ても間に合いません。"}</p></div>`;
@@ -655,7 +693,8 @@ function courseBar(r, ship, now) {
   if (tail > 0) parts.push(`<i class="wait" style="flex:${tail}"></i>`);
   const labels = r.stops.slice(1, -1).map((st, k) => {
     const at = ((r.A[k + 1] - now) / span) * 100;
-    return at > 8 && at < 66 ? `<span style="left:${at}%"><b>${k + 1}</b> ${nameOf(st)}</span>` : "";
+    // 名前は下のタイムラインにあるので、帯には番号だけ (狭い画面で文字がぶつからないように)
+    return at > 6 && at < 82 ? `<span class="num" style="left:${at}%" title="${nameOf(st)}">${k + 1}</span>` : "";
   }).join("");
   return `<div class="ybar-wrap" aria-hidden="true"><div class="ybar">${parts.join("")}</div>
     <div class="ylab"><span style="left:0"><b>${hhmm(now)}</b> いま</span>${labels}<span style="left:100%;transform:translateX(-100%)"><b>${hhmm(ship.dep)}</b> 出発</span></div></div>`;
@@ -713,18 +752,21 @@ function init() {
   $("now").value = "11:30";
 
   fillShips();
-  $("date").addEventListener("change", () => { DEMO = false; fillShips(); render(); });
-  $("now").addEventListener("input", () => { DEMO = false; });
+  DEMO_AT = { date: $("date").value, now: $("now").value };
+  const leaveDemo = () => { DEMO = false; };
+  $("date").addEventListener("change", () => { leaveDemo(); fillShips(); render(); });
+  $("now").addEventListener("input", leaveDemo);
   ["here", "ship", "leaveAt", "now", "margin"].forEach((id) => $(id).addEventListener("input", render));
   document.querySelectorAll("input[name=port]").forEach((r) => r.addEventListener("change", render));
 
-  // 一覧の行を押すと、そこを「いまいる場所」にして地図を見せる
+  // 一覧の行を押すと、その場所のカードを開く (いる場所を変えるのはカードの中で)
   // コースの操作 (一覧の ＋ / ✕、コースの帯)
   document.addEventListener("click", (e) => {
     const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
     if (add) { addToPlan(add.dataset.add); e.stopPropagation(); return; }
     if (del) { COURSE.splice(+del.dataset.del, 1); render(); e.stopPropagation(); return; }
     if (e.target.closest("[data-now]")) { useNow(); e.stopPropagation(); return; }
+    if (e.target.closest("[data-demo]")) { backToDemo(); e.stopPropagation(); return; }
     const pp = e.target.closest("[data-port]");
     if (pp) {
       const r = document.querySelector(`input[name=port][value="${pp.dataset.port}"]`);
@@ -733,7 +775,8 @@ function init() {
     }
     const v = e.target.closest("[data-view]");
     if (v) { VIEW = v.dataset.view; $("toast").hidden = true; closePlace(); render(); e.stopPropagation(); return; }
-    if (e.target.id === "course-clear") { COURSE = []; render(); return; }
+    if (e.target.id === "course-clear") { const prev = [...COURSE]; COURSE = []; render(); undoToast("プランを消しました", prev); return; }
+    if (e.target.closest("[data-undo]")) { COURSE = UNDO || COURSE; UNDO = null; $("toast").hidden = true; render(); e.stopPropagation(); return; }
     if (e.target.id === "course-swap") { COURSE.reverse(); render(); return; }
   }, true);
   document.addEventListener("change", (e) => { if (e.target.id === "minstay") { MIN_STAY = +e.target.value; render(); } });
@@ -741,11 +784,8 @@ function init() {
   $("others").addEventListener("click", (e) => {
     if (e.target.closest("button")) return;
     const li = e.target.closest("li[data-stop]");
-    if (!li || li.classList.contains("here") || li.classList.contains("none")) return;
-    $("here").value = li.dataset.stop;
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    document.querySelector(".panel").scrollTo({ top: 0, behavior: "smooth" });
+    if (!li) return;
+    openPlace(li.dataset.stop);
   });
 
   $("locate").addEventListener("click", () => {
@@ -776,6 +816,7 @@ function init() {
       onBlank: () => closePlace(),
     });
   }
+  loadPlan();
   render();
 }
 
@@ -826,15 +867,18 @@ function openPlace(stop) {
   const canAdd = !here && inCourse < 0 && r.add && r.stay != null;
   $("place").innerHTML = `
     <button type="button" class="pl-close" data-pl="close" aria-label="閉じる">✕</button>
-    <h2 id="place-name">${esc(s.name)}</h2>
+    <h2 id="place-name" tabindex="-1">${esc(s.name)}</h2>
     <p class="pl-info">${info}</p>
     ${ideasBlock(s, here ? LAST_REMAIN : r.stay)}
+    ${!here && inCourse < 0 && r.stay != null && r.stay < MIN_STAY ? `<p class="pl-note">ここは${stayText(r.stay)}しかいられないので、プラン（最低${MIN_STAY}分ずつ）には足せません</p>` : ""}
     <div class="pl-actions">
       ${canAdd ? `<button type="button" class="primary" data-pl="add">＋ プランに足す</button>` : ""}
+      ${inCourse >= 0 && !here ? `<button type="button" class="secondary" data-pl="del">プランから外す</button>` : ""}
       ${here ? "" : `<button type="button" class="secondary" data-pl="here">ここにいることにする</button>`}
     </div>
-    <button type="button" class="pl-sv" data-pl="sv">👀 ストリートビューで見てみる</button>`;
+    <button type="button" class="pl-sv" data-pl="sv">${ICON_EYE}ストリートビューで見てみる</button>`;
   $("place").hidden = false;
+  $("place-name").focus({ preventScroll: true }); // 読み上げ・キーボードでもカードに移る
 }
 
 // プランに足す。いつもの画面はそのまま、知らせだけ出す
@@ -842,7 +886,7 @@ function addToPlan(stop) {
   if (COURSE.includes(stop)) return;
   COURSE.push(stop);
   render();
-  if (VIEW !== "plan") showToast(`${esc(nameOf(stop))}をプランに追加（${COURSE.length}か所）<button type="button" data-view="plan">プランを見る</button>`);
+  showToast(`${esc(nameOf(stop))}をプランに追加（${COURSE.length}か所）${VIEW !== "plan" ? `<button type="button" data-view="plan">プランを見る</button>` : ""}`);
 }
 
 function closePlace() { $("place").hidden = true; placeStop = null; }
@@ -887,7 +931,9 @@ $("place").addEventListener("click", (e) => {
   if (b.dataset.pl === "close") closePlace();
   else if (b.dataset.pl === "sv") openStreetView(stop);
   else if (b.dataset.pl === "here") { $("here").value = stop; closePlace(); render(); }
-  else if (b.dataset.pl === "add") { addToPlan(stop); openPlace(stop); }
+  // 知らせ (トースト) がカードのボタンに重ならないよう、カードは閉じる
+  else if (b.dataset.pl === "add") { closePlace(); addToPlan(stop); }
+  else if (b.dataset.pl === "del") { const prev = [...COURSE]; COURSE = COURSE.filter((st) => st !== stop); closePlace(); render(); undoToast(`${esc(nameOf(stop))}をプランから外しました`, prev); }
 });
 $("sv-close").addEventListener("click", closeStreetView);
 $("m-hero").addEventListener("click", (e) => {

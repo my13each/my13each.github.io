@@ -149,7 +149,8 @@
     for (const p of PORTS) {
       const a = stats(res, p), b = stats(baseRes, p);
       const g = { port: p, good: a.good - b.good, reach: a.reach - b.reach, min: a.min - b.min };
-      g.score = g.good * 10000 + g.reach * 1000 + g.min;
+      // 行けない観光地が減る (行ける所が増える) 1本をいちばん上に。次に1時間以上いられる所、最後に時間
+      g.score = g.reach * 100000 + g.good * 10000 + g.min;
       if (!best || g.score > best.score) best = g;
     }
     return best;

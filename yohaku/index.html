@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>旅の余白 — あと何分、ここにいられる？</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=61">
 <style>
 /* ---- はじめの画面: 白い余白に、小さな船がゆれる ---- */
 .splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: #fff; color: #12324a; cursor: pointer; transition: opacity .6s ease .15s, visibility 0s linear .75s; }
@@ -20,7 +20,7 @@
 .sp-wave { position: absolute; left: 0; bottom: 4px; width: 336px; height: 14px; animation: sp-drift 6s linear infinite; }
 .sp-wave.back { bottom: 9px; opacity: .35; animation-duration: 9s; animation-direction: reverse; }
 .sp-name { margin: 0; font: 600 21px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; letter-spacing: .42em; padding-left: .42em; }
-.sp-en { margin: -10px 0 0; font: 500 10px/1 "Hiragino Sans", system-ui, sans-serif; letter-spacing: .5em; padding-left: .5em; color: #8a96a1; text-transform: uppercase; }
+.sp-en { margin: -10px 0 0; font: 600 11px/1 "Hiragino Sans", system-ui, sans-serif; letter-spacing: .5em; padding-left: .5em; color: #5d6b78; text-transform: uppercase; }
 .splash.out .sp-ship { animation: sp-leave .8s cubic-bezier(.5,0,.75,0) forwards; }
 @keyframes sp-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
 @keyframes sp-drift { from { transform: translateX(0); } to { transform: translateX(-168px); } }
@@ -144,8 +144,14 @@
 
     <div class="panel-body" id="view-policy" hidden>
       <div class="grab" aria-hidden="true"></div>
-      <section class="card setup" aria-label="試算の条件">
+      <section class="card">
         <p class="lead" id="p-lead"></p>
+        <h2>いまの時刻表で</h2>
+        <div id="p-summary"></div>
+      </section>
+
+      <section class="card setup" aria-label="試算の条件">
+        <h2>試算の条件</h2>
         <div class="row">
           <label class="field"><span>日付</span><input type="date" id="p-date"></label>
           <label class="field narrow"><span id="p-margin-label">出発の何分前に港へ（分）</span>
@@ -163,13 +169,10 @@
       </section>
 
       <section class="card">
-        <h2>いまの時刻表で</h2>
-        <div id="p-summary"></div>
-      </section>
-
-      <section class="card">
         <h2>バスを1本足してみる</h2>
+        <div id="p-visitors"></div>
         <button type="button" id="p-search" class="primary">効果の大きい1本を探す</button>
+        <div id="p-gain" aria-live="polite"></div>
         <div id="p-found"></div>
         <details class="more">
           <summary>自分で選んで試す</summary>
@@ -179,8 +182,6 @@
             <div class="field btnfield"><button type="button" id="p-try" class="secondary">この1本を足す</button></div>
           </div>
         </details>
-        <p id="p-extra-state" class="state"></p>
-        <button type="button" id="p-reset" class="ghost" hidden>足したバスを取り消す</button>
       </section>
 
       <section class="card">
@@ -238,10 +239,10 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="maps-key.js?v=2"></script>
 <script src="region.js?v=13"></script>
-<script src="map.js?v=30"></script>
-<script src="app.js?v=40"></script>
-<script src="policy.js?v=5"></script>
-<script src="policy-ui.js?v=12"></script>
+<script src="map.js?v=40"></script>
+<script src="app.js?v=46"></script>
+<script src="policy.js?v=6"></script>
+<script src="policy-ui.js?v=20"></script>
 <script src="mode.js?v=9"></script>
 <script>
 // はじめの画面を閉じる: 地図の準備ができたら (早すぎても1秒は見せる。遅くても2.5秒で閉じる)。押せばすぐ閉じる
@@ -259,6 +260,10 @@
   }
   // 答えの数字を 0 から数え上げて見せる (いちどだけ)
   function countUp() {
+    // 数えている間は読み上げない (途中の数字を読ませない)
+    const hero = document.getElementById("m-hero");
+    hero.setAttribute("aria-busy", "true");
+    setTimeout(() => hero.removeAttribute("aria-busy"), 800);
     document.querySelectorAll(".m-hero .huge, #answer .num").forEach((el) => {
       const t = [...el.childNodes].find((n) => n.nodeType === 3 && /^\s*\d+\s*$/.test(n.nodeValue));
       if (!t || !el.offsetParent) return;
