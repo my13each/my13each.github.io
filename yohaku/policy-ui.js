@@ -98,6 +98,7 @@
       <p class="nogo-h">この日、${W.visitor}が行けない観光地</p>
       <p class="nogo-list">${ng.length ? ng.join("・") : "なし（どの観光地にも行けます）"}</p>
       ${cmp ? `<p class="sub">${mdw(cmp.date)}なら：${cmp.list.length ? cmp.list.join("・") : "なし"}（帰りの${W.vehicle}は同じ時刻として計算）</p>` : ""}
+      ${visitorsLine(ymd($("p-date").value))}
     </div>`;
 
     $("p-summary").innerHTML = `${nogoCard}
@@ -135,6 +136,15 @@
     if (window.TabiMap) window.TabiMap.updatePolicy({ spots: P.SPOTS, res, baseRes, extra });
   }
 
+  // その月に島へ来る人の数 (交通以外のデータ)。宿泊客も含み、曜日別はないので、そのとおりに書く
+  function visitorsLine(date) {
+    const v = D.visitors;
+    if (!v) return "";
+    const m = +date.slice(4, 6), n = v.months[m - 1];
+    const perDay = Math.round(n / new Date(v.year, m, 0).getDate() / 10) * 10;
+    return `<p class="visitors">${m}月に${D.name}へ来る人は、1日平均 <b>約${perDay}人</b>（${v.year}年${m}月 ${n.toLocaleString()}人。泊まる人も含み、曜日ごとの数はありません）</p>`;
+  }
+
   function avgText(m, plain) {
     m = Math.round(m);
     const h = Math.floor(m / 60), r = m % 60;
@@ -162,7 +172,7 @@
     $("p-in-time").value = D.defaultIn || "10:00";
     $("p-out-time").value = D.defaultOut || "17:00";
     $("p-margin").value = D.margin;
-    $("p-sources").textContent = D.sources + "。";
+    $("p-sources").textContent = D.sources + "。" + (D.visitors ? `来島者数：${D.visitors.source}（${D.visitors.year}年分。1日平均はこのアプリで計算）。` : "");
     $("p-lead").innerHTML = SHIP
       ? "日帰りの観光客は、島の観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。"
       : `${D.anchors[0]}に${W.vehicle}で着いた日帰り客は、観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。`;
