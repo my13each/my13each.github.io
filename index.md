@@ -14,15 +14,6 @@ Studio site: [13each.com](https://13each.com)
 
 ## Apps
 
-### 旅の余白 — Yohaku
-
-How long can you linger? A web app for day trips by public transport: it tells you how many more minutes you can stay
-where you are and still catch the last bus to your ship or train home.
-Covers Izu Oshima and Shimanto–Ashizuri, built on GTFS open data.
-Entry for the Public Transportation Open Data Challenge 2026.
-
-- [Open the app](./yohaku/) (日本語)
-
 ### HushHours
 
 Blocks notifications from the apps you choose, during the hours you choose.
