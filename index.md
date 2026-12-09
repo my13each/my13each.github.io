@@ -5,6 +5,8 @@ title: 13each — Apps
 
 # 13each
 
+English · [日本語](./ja/) · [한국어](./ko/)
+
 Independent app studio based in Tokyo. This site hosts product information and
 privacy policies for the apps we publish.
 
@@ -42,7 +44,9 @@ No ads, no analytics — your documents never leave the device.
 One-tap connection to Korean servers of the VPN Gate academic project, for using Korean
 services from abroad. No account, no analytics — the developer runs no servers and collects nothing.
 
-- [Privacy policy](./korpass/) (English · 日本語 · 한국어)
+Available on Google Play and the Amazon Appstore, so it also runs on Fire TV Stick.
+
+- [Google Play](https://play.google.com/store/apps/details?id=com.beachvpn) · [Amazon](https://www.amazon.co.jp/dp/B0HTK87YH9) · [Privacy policy](./korpass/) (English · 日本語 · 한국어)
 
 ### Edge Maestro
 
