@@ -176,7 +176,18 @@
   }
 
   // その月に島へ来る人の数 (交通以外のデータ)。宿泊客も含み、曜日別はないので、そのとおりに書く
+  // バス以外の足 (Project LINKS 貸渡実績報告書データ)。事業者が出した一部なので「少なくとも」
+  function rentacarLine() {
+    const r = D.rentacar;
+    if (!r || !r.cars) return "";
+    return `<p class="visitors">バス以外の足：レンタカー（乗用車）は${r.label}に少なくとも <b>${r.cars}台</b>（${r.offices}事業所。国の報告データに載った分だけ）</p>`;
+  }
+
   function visitorsLine(date) {
+    return visitorsOnly(date) + rentacarLine();
+  }
+
+  function visitorsOnly(date) {
     const v = D.visitors;
     if (!v) return "";
     const m = +date.slice(4, 6), n = v.months[m - 1];
@@ -211,7 +222,7 @@
     $("p-in-time").value = D.defaultIn || "10:00";
     $("p-out-time").value = D.defaultOut || "17:00";
     $("p-margin").value = D.margin;
-    $("p-sources").textContent = D.sources + "。" + (D.visitors ? `来島者数：${D.visitors.source}（${D.visitors.year}年分。1日平均はこのアプリで計算）。` : "");
+    $("p-sources").textContent = D.sources + "。" + (D.visitors ? `来島者数：${D.visitors.source}（${D.visitors.year}年分。1日平均はこのアプリで計算）。` : "") + (D.rentacar ? `レンタカー：${D.rentacar.source}（${D.rentacar.url}）の様式2から、所在地が${D.rentacar.label}の事業所の乗用車を数えたもの。` : "");
     $("p-lead").innerHTML = SHIP
       ? "日帰りの観光客は、島の観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。"
       : `${D.anchors[0]}に${W.vehicle}で着いた日帰り客は、観光地にどれだけいられるか。<br>バスを1本足すと、それがどう変わるかを試せます。`;

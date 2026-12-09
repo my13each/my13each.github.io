@@ -584,6 +584,11 @@ footer .sign { margin-top: 10px; font-size: 12px; color: var(--sea); font-weight
 }
 
 /* 船の時刻表がまだ出ていない日の知らせ */
+/* 気象庁の天気 (答えの下に一行) */
+.wx { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; background: #eef4f8; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.wx .wx-h { color: var(--muted); font-size: 12px; }
+.wx .dot { color: #9aa5ae; }
+.wx small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
 .ship-sub { margin: 6px 0 2px; padding: 6px 10px; border-radius: 8px; background: #fbf3e2; color: #6b4a10; font-size: 12px; line-height: 1.5; }
 
 /* 出る港の選び札: まだわからない / 元町港 149分 / 岡田港 79分 */

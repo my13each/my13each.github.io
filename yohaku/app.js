@@ -178,6 +178,9 @@ window.shipSubNote = function (date) {
 };
 // 答えの条件の行のすぐ下に出す
 function showShipNote(date) {
+  // 天気 (気象庁) はいちばん下に来るよう先に差し込む
+  const wx = window.Weather ? window.Weather.line(date) : "";
+  if (wx) $("m-cond")?.insertAdjacentHTML("afterend", wx);
   const note = window.shipSubNote(date);
   if (note) $("m-cond")?.insertAdjacentHTML("afterend", `<p class="ship-sub">${note}</p>`);
   // はじめは「例」の日時 (次の土曜 11:30) で計算している。現地で使う人が気づけるように、いつも書いておく
@@ -717,7 +720,7 @@ function applyRegion() {
   $("more-sum").textContent = `日付・${W.place}に着いておく時間`;
   $("p-margin-label").textContent = `何分前に${W.place}へ`;
   $("margin").value = D.margin;
-  $("sources").textContent = D.sources + "。地図：国土地理院（地理院タイル。写真は全国最新写真・Landsat8画像〈GSI, TSIC, GEO Grid/AIST, USGS〉・海底地形〈GEBCO〉）。";
+  $("sources").textContent = D.sources + "。地図：国土地理院（地理院タイル。写真は全国最新写真・Landsat8画像〈GSI, TSIC, GEO Grid/AIST, USGS〉・海底地形〈GEBCO〉）。天気：気象庁ホームページの天気予報（https://www.jma.go.jp/bosai/forecast/ 。週間予報は天気の種類をまとめて表示）。";
   $("legend-routes").innerHTML = PORTS.length > 1
     ? `<li><i class="ln"></i>${PORTS[0]}から出る日</li><li><i class="ln alt"></i>${PORTS[1]}から出る日</li>`
     : `<li><i class="ln"></i>${PORTS[0]}へ戻るバス</li>`;
@@ -821,6 +824,7 @@ function init() {
   }
   loadPlan();
   render();
+  if (window.Weather) window.Weather.load(D.weather, render);
 }
 
 // ---- 余白の使い道 (その場所で N分あればできること) ----
