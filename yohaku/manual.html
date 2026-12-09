@@ -47,21 +47,41 @@
   .arr { width: 20px; height: 100%; stroke: var(--coral); filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
   .lab { position: absolute; background: var(--sea); color: #fff; font-size: 12.5px; font-weight: 700; line-height: 1.35; padding: 4px 9px 4px 4px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); display: inline-flex; align-items: center; gap: 6px; }
   .lab b { background: var(--coral); color: #fff; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; }
+
+  .hdr { display: grid; grid-template-columns: 1fr 210px; gap: 20px; align-items: end; }
+  .hdr-fs { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .hdr-fs .bubble { background: #fff; color: var(--ink); font-size: 13px; line-height: 1.55; border-radius: 12px; padding: 8px 11px; margin: 0; order: -1; position: relative; }
+  .hdr-fs .bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  .fs-face svg { display: block; width: 56px; height: auto; }
+  .fs-face.big svg { width: 96px; }
+  .fs-tip { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; }
+  .fs-tip .bubble { position: relative; margin: 0; background: #eef3f7; border-radius: 12px; padding: 7px 12px; font-size: 14px; line-height: 1.6; color: var(--sea); }
+  .fs-tip .bubble::before { content: ""; position: absolute; left: -7px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: #eef3f7; }
+  .warn .fs-tip .bubble { background: #fde9e2; }
+  .warn .fs-tip .bubble::before { border-right-color: #fde9e2; }
   footer { max-width: 760px; margin: 28px auto 0; padding: 0 20px 40px; color: var(--muted); font-size: 13px; }
   footer a { color: var(--sea); }
   @media (max-width: 620px) {
     h1 { font-size: 22px; }
     figure.shot { width: 300px; }
+    .hdr { grid-template-columns: 1fr; }
+    .hdr-fs { flex-direction: row; align-items: center; }
+    .hdr-fs .bubble { order: 1; }
+    .hdr-fs .bubble::after { display: none; }
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="in">
+  <div class="in hdr">
+  <div>
     <p>旅の余白 — Yohaku</p>
     <h1>使い方</h1>
-    <p>日帰り旅で、帰りの船や列車に間に合うまで「いまの場所にあと何分いられるか」を時刻表から計算して見せるWebアプリです。インストールやログインはいりません。</p>
+    <p>日帰り旅で、帰りの船や列車に間に合うまで「いまの場所にあと何分いられるか」を時刻表から計算して見せるWebアプリです。ブラウザで開けばすぐ使え、ログインもいりません。<a href="#s7" style="color:#fff">ホーム画面に追加</a>すると、アプリのように開けて、電波がない場所でも使えます。</p>
     <a class="open" href="./">アプリを開く</a>
+  </div>
+  <div class="hdr-fs"><span class="fs-face big"><svg class="fs fs-happy fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh1" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh1)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh1)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh1)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh1)"/><path d="M42 57q5-6 10 0M68 57q5-6 10 0" fill="none" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M54 62h12q0 7.5-6 7.5t-6-7.5z" fill="#e8735a"/><g class="fs-arm"><path d="M101 64L107 30" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M107 30l11.5 4.6L105.4 39z" fill="#e8735a"/><circle cx="100.6" cy="65" r="4.2" fill="#f3ecdc" stroke="#1d4565" stroke-width="1.4"/></g></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">案内役の「ふねすけ」です。帰りの船に間に合うよう、いっしょに時間を見ます。</p></div>
+  <div>
   </div>
 </header>
 
@@ -83,6 +103,7 @@
     <div class="row">
       <div class="txt">
         <h2>1. はじめに開いたとき</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-normal fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh2" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh2)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh2)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh2)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh2)"/><g class="fs-eye"><rect x="45.3" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/><rect x="71.1" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/></g><path d="M54.5 63.5q5.5 4.5 11 0" fill="none" stroke="#12324a" stroke-width="2.4" stroke-linecap="round"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">まずは下の白い部分を、上に引いてみてね。</p></div>
         <ul>
           <li>伊豆大島の例 (いる場所と帰りの船を入れた状態) で開き、<b>「あと120分」</b>のように残り時間が大きく出ます。</li>
           <li>いちばん上で <b class="ui">伊豆大島</b> と <b class="ui">四万十・足摺</b> を切りかえられます。</li>
@@ -98,6 +119,7 @@
     <div class="row">
       <div class="txt">
         <h2>2. いる場所と帰りの便を選ぶ</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-happy fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh3" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh3)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh3)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh3)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh3)"/><path d="M42 57q5-6 10 0M68 57q5-6 10 0" fill="none" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M54 62h12q0 7.5-6 7.5t-6-7.5z" fill="#e8735a"/><g class="fs-arm"><path d="M101 64L107 30" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M107 30l11.5 4.6L105.4 39z" fill="#e8735a"/><circle cx="100.6" cy="65" r="4.2" fill="#f3ecdc" stroke="#1d4565" stroke-width="1.4"/></g></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">時間がたっぷりあると、ぼくは旗をふるよ。少なくなると、あせっちゃう。</p></div>
         <ol class="steps">
           <li><b class="ui">いまいる場所</b> を選びます。地図の印を押して <b class="ui">いまここにいる</b> を押しても、<b class="ui">現在地から選ぶ</b> でも選べます。</li>
           <li><b class="ui">帰りの船</b> (四万十・足摺では帰りの列車) の時刻を選びます。</li>
@@ -113,6 +135,7 @@
     <div class="row">
       <div class="txt">
         <h2>3. 今日の出発港 <small>伊豆大島だけ</small></h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-worry fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh4" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh4)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh4)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh4)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh4)"/><path d="M42 51.5l8.5-2.6M78 51.5l-8.5-2.6" stroke="#12324a" stroke-width="2.2" stroke-linecap="round"/><circle cx="47" cy="57" r="2.7" fill="#12324a"/><circle cx="73" cy="57" r="2.7" fill="#12324a"/><path d="M55.5 68q4.5-6 9 0z" fill="#e8735a"/><path class="fs-drop" d="M84 55q-4.5 7.5 0 10q4.5-2.5 0-10z" fill="#6fc0e6"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">港は当日の朝に決まるから、両方の時間を見ておくと安心だよ。</p></div>
         <ul>
           <li>伊豆大島の帰りの船は、<b>元町港か岡田港か</b>がその日の朝に決まります。</li>
           <li><b class="ui">今日の出発港</b> で <b class="ui">元町港</b>・<b class="ui">岡田港</b> を選ぶと、その港までのバスで計算します。</li>
@@ -128,6 +151,7 @@
     <div class="row">
       <div class="txt">
         <h2>4. ほかの場所を見る・プランを作る</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-normal fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh5" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh5)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh5)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh5)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh5)"/><g class="fs-eye"><rect x="45.3" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/><rect x="71.1" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/></g><path d="M54.5 63.5q5.5 4.5 11 0" fill="none" stroke="#12324a" stroke-width="2.4" stroke-linecap="round"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">気になる場所は、ストリートビューで下見できるよ。</p></div>
         <ul>
           <li><b class="ui">ほかの場所なら</b> の棒は、いまから移動したときにそこにいられる時間です。地図の印の色も同じ意味です。</li>
           <li>地図の印を押すと、その場所でできることと、いられる時間が出ます。ストリートビューで下見もできます。</li>
@@ -158,6 +182,7 @@
     <div class="row">
       <div class="txt">
         <h2>6. 四万十・足摺で使う</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-happy fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh6" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh6)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh6)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh6)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh6)"/><path d="M42 57q5-6 10 0M68 57q5-6 10 0" fill="none" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M54 62h12q0 7.5-6 7.5t-6-7.5z" fill="#e8735a"/><g class="fs-arm"><path d="M101 64L107 30" stroke="#12324a" stroke-width="2.6" stroke-linecap="round"/><path d="M107 30l11.5 4.6L105.4 39z" fill="#e8735a"/><circle cx="100.6" cy="65" r="4.2" fill="#f3ecdc" stroke="#1d4565" stroke-width="1.4"/></g></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">四万十・足摺でも、同じように使えるよ。</p></div>
         <ul>
           <li>いちばん上の <b class="ui">四万十・足摺</b> を押すと切りかわります。</li>
           <li>同じしくみで、帰りの列車 (中村駅) に間に合うまでの時間を出します。</li>
@@ -171,6 +196,7 @@
     <div class="row">
       <div class="txt">
         <h2>7. ホーム画面に置く・電波がないとき</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-sad fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh7" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g transform="rotate(-4 60 60)"><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh7)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh7)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh7)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh7)"/><path d="M42 56q5 4.5 10 0M68 56q5 4.5 10 0" fill="none" stroke="#12324a" stroke-width="2.4" stroke-linecap="round"/><path d="M55 68q5-4.5 10 0" fill="none" stroke="#12324a" stroke-width="2.4" stroke-linecap="round"/><path class="fs-drop" d="M86 48q-3.5 6 0 8q3.5-2 0-8z" fill="#6fc0e6"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">電波がなくても開けるよ。ストリートビューだけは見られないけどね。</p></div>
         <ul>
           <li>Android の Chrome: 右上のメニューから「アプリをインストール」または「ホーム画面に追加」。</li>
           <li>iPhone の Safari: 共有ボタンから「ホーム画面に追加」。</li>
@@ -183,6 +209,7 @@
 
   <section id="s8" class="warn">
     <h2>8. ご注意</h2>
+<div class="fs-tip"><span class="fs-face"><svg class="fs fs-worry fsm" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh8" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh8)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh8)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh8)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh8)"/><path d="M42 51.5l8.5-2.6M78 51.5l-8.5-2.6" stroke="#12324a" stroke-width="2.2" stroke-linecap="round"/><circle cx="47" cy="57" r="2.7" fill="#12324a"/><circle cx="73" cy="57" r="2.7" fill="#12324a"/><path d="M55.5 68q4.5-6 9 0z" fill="#e8735a"/><path class="fs-drop" d="M84 55q-4.5 7.5 0 10q4.5-2.5 0-10z" fill="#6fc0e6"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></span><p class="bubble">欠航や港の変更は、運航会社の案内で必ず確かめてね。</p></div>
     <ul>
       <li>時刻は公開されている時刻表データ (GTFS) から計算しています。当日の欠航・出発港・遅れは、運航会社・バス会社の案内で必ず確かめてください。</li>
       <li>乗船の目安は出港の20分前としています (変えられます)。</li>
