@@ -67,6 +67,10 @@
     if (!covers || dy < -6) document.body.classList.remove("top-away");
     else if (dy > 2) document.body.classList.add("top-away");
   }
+  // 地図の切りかえボタンは上の帯のすぐ下に置く (帯の高さは文字の大きさや地域の札で変わるので測る)
+  const placeTop = () => document.documentElement.style.setProperty("--top-b", (top.offsetTop + top.offsetHeight) + "px");
+  if (window.ResizeObserver) new ResizeObserver(placeTop).observe(top);
+  placeTop();
   window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(updateTop); } }, { passive: true });
   mobile.addEventListener("change", updateTop);
 

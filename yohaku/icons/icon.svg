@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#12324a"/>
-  <g transform="translate(112 150) scale(4.5)" fill="#fff">
-    <rect x="27" y="2" width="6" height="8" rx="1"/><rect x="27" y="4" width="6" height="1.6" fill="#12324a"/>
-    <rect x="15" y="10" width="32" height="9" rx="2"/>
-    <circle cx="21" cy="14.5" r="1.4" fill="#12324a"/><circle cx="27" cy="14.5" r="1.4" fill="#12324a"/><circle cx="33" cy="14.5" r="1.4" fill="#12324a"/><circle cx="39" cy="14.5" r="1.4" fill="#12324a"/>
-    <path d="M3 19h58l-7 11H11z"/>
-  </g>
-  <path d="M106 330 q 25 -12 50 0 t 50 0 q 25 -12 50 0 t 50 0 q 25 -12 50 0 t 50 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <path d="M136 362 q 20 -9 40 0 t 40 0 q 20 -9 40 0 t 40 0 q 20 -9 40 0 t 40 0" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#f4efe3"/><svg x="86" y="104" width="340" height="307" viewBox="0 0 124 112" aria-hidden="true" focusable="false"><defs><filter id="fsh-icon" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.4" stdDeviation="1.1" flood-color="#0b2234" flood-opacity=".28"/></filter></defs><g class="fs-body"><g><path d="M50 4.5h20a2 2 0 0 1 2 2.3L70.6 19H49.4L48 6.8a2 2 0 0 1 2-2.3z" fill="#e8735a" filter="url(#fsh-icon)"/><path d="M33 42V32c0-9 7-15 15-15h24c8 0 15 6 15 15v10z" fill="#3d86a9" filter="url(#fsh-icon)"/><rect x="41" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><rect x="64" y="24" width="15" height="8.5" rx="3.2" fill="#f3ecdc"/><path class="fs-hull" d="M8 63q26 16 52 17q26-1 52-17l-5 19q-4.5 18-25 18H38q-20.5 0-25-18z" fill="#1d4565" filter="url(#fsh-icon)"/><path d="M11 45.5q24-8.5 49-8.5t49 8.5q2 .8 1.2 3L104 66q-18 15-44 16Q34 81 16 66L9.8 48.5q-.8-2.2 1.2-3z" fill="#f3ecdc" filter="url(#fsh-icon)"/><g class="fs-eye"><rect x="45.3" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/><rect x="71.1" y="53" width="3.6" height="7" rx="1.8" fill="#12324a"/></g><path d="M54.5 63.5q5.5 4.5 11 0" fill="none" stroke="#12324a" stroke-width="2.4" stroke-linecap="round"/></g></g><path class="fs-wave" d="M16 106q7.5-5 15 0t15 0t15 0t15 0t15 0t15 0" fill="none" stroke="#5aa5c9" stroke-width="3.4" stroke-linecap="round"/></svg></svg>

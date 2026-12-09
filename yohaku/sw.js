@@ -1,7 +1,7 @@
 // 旅の余白 — オフラインでも開けるようにする (電波の弱い山の上・岬で使うため)
 // BUILD は tools/deploy_pages.sh が公開用のコピーに書き込む。書き込まれていない (手元の開発) ときは、いつもネットを先に見る
 "use strict";
-const BUILD = "784af07e4332";
+const BUILD = "c702e551549c";
 const DEV = BUILD.startsWith("__");
 const SHELL = `shell-${BUILD}`;
 const TILES = "tiles-v1";       // 地図の画像 (見たところだけ残す)

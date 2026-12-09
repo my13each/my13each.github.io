@@ -282,7 +282,7 @@ function bigCard(r, label, now) {
     ? `<b>${hhmm(r.leave)}</b> ${goVerb(r.legs)}、間に合います。`
     : `<b>${hhmm(r.leave)}</b> までに${r.port}へ。`;
   div.innerHTML = `<p class="label">${label}</p>
-    <p class="num">${r.remain}<small>分</small></p>
+    <p class="num">${r.remain}<small>分</small>${heroFs(r.remain)}</p>
     <p class="go">${go}</p>${legs ? `<ul class="legs">${legs}</ul>` : ""}`;
   return div;
 }
@@ -465,7 +465,7 @@ function renderHero(res, ship, here, now, margin, extra = "") {
   $("m-hero").className = "m-hero" + (!ok ? " none" : r0.remain < 20 ? " short" : "");
   $("m-hero").innerHTML = `${cond}
     <p class="q">${PORTS.includes(here.stop) ? `${here.short || here.name}で` : "ここに"}いられるのは</p>
-    <p class="huge">${ok ? `<span class="pre">あと</span>${r0.remain}<small>分</small>${r0.remain >= 60 ? `<span class="hm">＝${stayText(r0.remain)}</span>` : ""}` : `<span class="nobus">間に合うバスが<br>ありません</span>`}</p>
+    <p class="huge">${ok ? `<span class="pre">あと</span>${r0.remain}<small>分</small>${r0.remain >= 60 ? `<span class="hm">＝${stayText(r0.remain)}</span>` : ""}${heroFs(r0.remain)}` : `${sadFs()}<span class="nobus">間に合うバスが<br>ありません</span>`}</p>
     <p class="go">${go}</p>${portPick(res)}${sub ? `<p class="hero-sub">${sub}</p>` : ""}${ok ? yohakuBar(r0, ship, now, margin) : ""}${ok ? ideaLine(here, r0.remain) : ""}${extra}`;
 
   if (!ok) { $("m-timeline").innerHTML = ""; return; }
@@ -609,7 +609,7 @@ function renderCourse(date, ports, ship, now, margin, here) {
     const swap = COURSE.length >= 2 && ports.every((p) => planCourse(date, p, ship, margin, here, now, [...COURSE].reverse(), MIN_STAY).ok);
     $("m-hero").className = "m-hero none";
     LAST_REMAIN = null;
-    $("m-hero").innerHTML = `${cond}<p class="huge"><span class="nobus">このプランは<br>回りきれません</span></p>
+    $("m-hero").innerHTML = `${cond}<p class="huge">${sadFs()}<span class="nobus">このプランは<br>回りきれません</span></p>
       <p class="go">${failName ? `${failName}に${MIN_STAY}分いる時間が取れません` : "いまから出ても間に合いません"}</p>
       ${swap ? `<p class="hero-sub">順番を入れ替えると回れます <button type="button" class="ghost" id="course-swap">入れ替える</button></p>` : `<p class="hero-sub">${failName ? "最低限いたい時間を短くするか、行き先を減らしてください" : `行き先を減らすか、${DEMO ? "" : "日時を変えて"}帰りの${SHIP ? "船" : W.vehicle}を遅いものにしてください`}</p>`}`;
     $("m-timeline").innerHTML = "";
@@ -620,7 +620,7 @@ function renderCourse(date, ports, ship, now, margin, here) {
     const go = r.legs.length ? `<b>${hhmm(r.leave)}</b> ${goVerb(r.legs)}${nextName}へ` : `<b>${hhmm(r.leave)}</b> まで`;
     $("m-hero").className = "m-hero plan";
     LAST_REMAIN = r.remain;
-    const big = r.remain > 0 ? `<span class="pre">ここは あと</span>${r.remain}<small>分</small>` : `<span class="go-now">いますぐ出発</span>`;
+    const big = (r.remain > 0 ? `<span class="pre">ここは あと</span>${r.remain}<small>分</small>` : `<span class="go-now">いますぐ出発</span>`) + heroFs(r.remain);
     $("m-hero").innerHTML = `${cond}<p class="plan-route">${[here.short || here.name, ...COURSE.map(nameOf)].join(" → ")} → ${hhmm(ship.dep)} ${SHIP ? "出港" : "発"}</p>
       <p class="huge">${big}</p>
       <p class="go">${go}</p>${sub ? `<p class="hero-sub">${sub}</p>` : ""}${courseBar(r, ship, now)}`;
@@ -896,6 +896,10 @@ function addToPlan(stop) {
   showToast(`${esc(nameOf(stop))}をプランに追加（${COURSE.length}か所）${VIEW !== "plan" ? `<button type="button" data-view="plan">プランを見る</button>` : ""}`);
 }
 
+// 間に合わない・電波がないときの、ざんねん顔のふねすけ (chara.js)
+function sadFs() { return window.Funesuke ? window.Funesuke.svg("sad", "fs-sad") : ""; }
+// 答えの数字の横のふねすけ (残り時間で顔が変わる)
+function heroFs(min) { return window.Funesuke ? window.Funesuke.svg(window.Funesuke.forRemain(min), "fs-hero") : ""; }
 function closePlace() { $("place").hidden = true; placeStop = null; }
 
 function streetViewUrl(s) {
@@ -914,7 +918,7 @@ function openStreetView(stop) {
   const body = $("sv-body");
   body.innerHTML = "";
   if (!navigator.onLine) {
-    body.innerHTML = `<p class="sv-msg">電波がないため、ストリートビューは見られません。つながる場所で開いてください。</p>`;
+    body.innerHTML = `<p class="sv-msg">${sadFs()}電波がないため、ストリートビューは見られません。つながる場所で開いてください。</p>`;
   } else if (url) {
     const f = document.createElement("iframe");
     f.src = url; f.title = `${s.name}のストリートビュー`;
