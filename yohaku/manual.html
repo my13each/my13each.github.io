@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使い方 — 旅の余白</title>
+<meta name="description" content="旅の余白 (Yohaku) の使い方。日帰り旅で、帰りの船や列車に間に合うまで、いまの場所にあと何分いられるかを示すWebアプリです。">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+  :root { --sea:#12324a; --ink:#1b2430; --muted:#5d6b78; --line:#d9e1e7; --paper:#f6f4ef; --card:#fff; --coral:#e8735a; --gain:#1d7a4e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.8; word-break: auto-phrase; }
+  header { background: var(--sea); color: #fff; padding: 28px 20px 26px; }
+  header .in, main { max-width: 760px; margin: 0 auto; }
+  header p { margin: 0; opacity: .85; font-size: 14px; }
+  h1 { margin: 4px 0 10px; font-size: 26px; line-height: 1.4; letter-spacing: .02em; }
+  .open { display: inline-block; margin-top: 6px; background: #fff; color: var(--sea); font-weight: 700;
+    padding: 9px 18px; border-radius: 999px; text-decoration: none; }
+  main { padding: 8px 20px 40px; }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin: 24px 0 8px; }
+  nav.toc ol { margin: 0; padding-left: 1.4em; }
+  nav.toc a { color: var(--sea); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 22px; margin-top: 18px; }
+  h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.5; color: var(--sea); }
+  h2 small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .row { display: flex; gap: 20px; align-items: flex-start; }
+  .row .txt { flex: 1; min-width: 0; }
+  .shots { display: flex; gap: 10px; flex: 0 0 auto; }
+  .shots img { width: 150px; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
+  ol.steps, ul { margin: 6px 0; padding-left: 1.3em; }
+  li { margin: 3px 0; }
+  b.ui { font-weight: 700; color: var(--sea); background: #eef3f7; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
+  .note { color: var(--muted); font-size: 14px; }
+  .warn { border-left: 4px solid var(--coral); background: #fff8f5; }
+
+  .row { flex-direction: column; }
+  .shots { width: 100%; justify-content: center; flex-wrap: wrap; gap: 18px; margin-top: 6px; }
+  figure.shot { position: relative; margin: 0; width: 280px; max-width: 100%; }
+  figure.shot img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); display: block; box-shadow: 0 6px 18px rgba(18,50,74,.12); }
+  .tap { position: absolute; width: 42px; height: 42px; margin: -12px 0 0 -20px; pointer-events: none; }
+  .tap::before { content: ""; position: absolute; left: 8px; top: -2px; width: 26px; height: 26px; border-radius: 50%; background: rgba(232,115,90,.35); border: 2px solid var(--coral); }
+  .hand { position: relative; width: 42px; height: 42px; fill: #fff; stroke: var(--sea); stroke-width: 1.1px; paint-order: stroke; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .ring { position: absolute; border: 3px solid var(--coral); border-radius: 12px; box-shadow: 0 0 0 3px rgba(255,255,255,.7); pointer-events: none; }
+  .swipe { position: absolute; width: 20px; margin-left: -10px; pointer-events: none; }
+  .arr { width: 20px; height: 100%; stroke: var(--coral); filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+  .lab { position: absolute; background: var(--sea); color: #fff; font-size: 12.5px; font-weight: 700; line-height: 1.35; padding: 4px 9px 4px 4px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); display: inline-flex; align-items: center; gap: 6px; }
+  .lab b { background: var(--coral); color: #fff; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; }
+  footer { max-width: 760px; margin: 28px auto 0; padding: 0 20px 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--sea); }
+  @media (max-width: 620px) {
+    h1 { font-size: 22px; }
+    figure.shot { width: 300px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <p>旅の余白 — Yohaku</p>
+    <h1>使い方</h1>
+    <p>日帰り旅で、帰りの船や列車に間に合うまで「いまの場所にあと何分いられるか」を時刻表から計算して見せるWebアプリです。インストールやログインはいりません。</p>
+    <a class="open" href="./">アプリを開く</a>
+  </div>
+</header>
+
+<main>
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#s1">はじめに開いたとき</a></li>
+      <li><a href="#s2">いる場所と帰りの便を選ぶ</a></li>
+      <li><a href="#s3">今日の出発港 (伊豆大島)</a></li>
+      <li><a href="#s4">ほかの場所を見る・プランを作る</a></li>
+      <li><a href="#s5">地域のみなさんへ (バスを1本足してみる)</a></li>
+      <li><a href="#s6">四万十・足摺で使う</a></li>
+      <li><a href="#s7">ホーム画面に置く・電波がないとき</a></li>
+      <li><a href="#s8">ご注意</a></li>
+    </ol>
+  </nav>
+
+  <section id="s1">
+    <div class="row">
+      <div class="txt">
+        <h2>1. はじめに開いたとき</h2>
+        <ul>
+          <li>伊豆大島の例 (いる場所と帰りの船を入れた状態) で開き、<b>「あと120分」</b>のように残り時間が大きく出ます。</li>
+          <li>いちばん上で <b class="ui">伊豆大島</b> と <b class="ui">四万十・足摺</b> を切りかえられます。</li>
+          <li>画面の下の白い部分を<b>上に引く</b>と、乗るバスや、ほかの場所の時間が見られます (スマホ)。</li>
+          <li>はじめて開いたときだけ、使い方の短い案内が出ます。</li>
+        </ul>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/hero120.jpg" alt="地図と「あと120分」の画面" loading="lazy"><span class="swipe" style="left:50%;top:68%;height:14%"><svg class="arr" viewBox="0 0 20 60" aria-hidden="true"><path d="M10 58V8M2 16l8-10 8 10" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tap" style="left:50%;top:82%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:56%;top:74%"><b>1</b>上に引くと、くわしく</span><span class="tap" style="left:67%;top:34%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:30%;top:40%"><b>2</b>印を押すと、その場所</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s2">
+    <div class="row">
+      <div class="txt">
+        <h2>2. いる場所と帰りの便を選ぶ</h2>
+        <ol class="steps">
+          <li><b class="ui">いまいる場所</b> を選びます。地図の印を押して <b class="ui">いまここにいる</b> を押しても、<b class="ui">現在地から選ぶ</b> でも選べます。</li>
+          <li><b class="ui">帰りの船</b> (四万十・足摺では帰りの列車) の時刻を選びます。</li>
+          <li>「あと何分いられるか」と、乗るバスの時刻が出ます。いまから港までの流れ (乗るバス → 乗船の目安 → 出港) も1画面で見られます。</li>
+        </ol>
+        <p class="note">残り時間が少ないほど色と案内役「ふねすけ」の表情が変わります。間に合うバスがないときはそう表示します。<b class="ui">例に戻す</b> で最初の例に戻ります。その日の天気・降水確率・波の予報 (気象庁) も出ます。</p>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/timeline.jpg" alt="乗るバスと港までの流れ" loading="lazy"><span class="ring" style="left:2%;top:14%;width:60%;height:11.5%"></span><span class="lab" style="left:3%;top:26.5%"><b>1</b>あと何分いられるか</span><span class="ring" style="left:5%;top:65%;width:93%;height:6.5%"></span><span class="lab" style="left:38%;top:72.5%"><b>2</b>乗るバス</span><span class="tap" style="left:87%;top:5%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:40%;top:9.5%"><b>3</b>場所・帰りの便を変える</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="row">
+      <div class="txt">
+        <h2>3. 今日の出発港 <small>伊豆大島だけ</small></h2>
+        <ul>
+          <li>伊豆大島の帰りの船は、<b>元町港か岡田港か</b>がその日の朝に決まります。</li>
+          <li><b class="ui">今日の出発港</b> で <b class="ui">元町港</b>・<b class="ui">岡田港</b> を選ぶと、その港までのバスで計算します。</li>
+          <li><b class="ui">まだわからない</b> のときは、どちらの港の日の時間も並べて出します。</li>
+          <li><b class="ui">日付・港に着いておく時間</b> で、日付と「出発の何分前に港へ着くか」を変えられます。</li>
+        </ul>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/ports.jpg" alt="今日の出発港の選択" loading="lazy"><span class="ring" style="left:2%;top:72.5%;width:96.5%;height:8.0%"></span><span class="tap" style="left:50%;top:77.5%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:4%;top:67%"><b>1</b>今日の出発港を選ぶ</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="row">
+      <div class="txt">
+        <h2>4. ほかの場所を見る・プランを作る</h2>
+        <ul>
+          <li><b class="ui">ほかの場所なら</b> の棒は、いまから移動したときにそこにいられる時間です。地図の印の色も同じ意味です。</li>
+          <li>地図の印を押すと、その場所でできることと、いられる時間が出ます。ストリートビューで下見もできます。</li>
+          <li><b class="ui">＋ プランに足す</b> で、いくつかの場所を回るプランが作れます。<b class="ui">プランを見る</b> で、それぞれの場所に何分いられるかを確かめられます。</li>
+        </ul>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/card.jpg" alt="場所のカード" loading="lazy"><span class="tap" style="left:30%;top:63%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:4%;top:55.5%"><b>1</b>回る場所に足す</span><span class="ring" style="left:56%;top:60.3%;width:38.5%;height:5.5%"></span><span class="lab" style="left:58%;top:54.5%"><b>2</b>いる場所にする</span><span class="ring" style="left:5%;top:66.5%;width:90%;height:6.0%"></span><span class="lab" style="left:30%;top:73.5%"><b>3</b>ストリートビューで下見</span></figure><figure class="shot"><img src="manual/plan.jpg" alt="プランの画面" loading="lazy"><span class="ring" style="left:3%;top:48.5%;width:94%;height:5.0%"></span><span class="lab" style="left:30%;top:55%"><b>1</b>回る順と、それぞれの時間</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s5">
+    <div class="row">
+      <div class="txt">
+        <h2>5. 地域のみなさんへ <small>自治体・交通事業者の方向け</small></h2>
+        <ol class="steps">
+          <li>上の <b class="ui">地域のみなさんへ</b> に切りかえます。</li>
+          <li><b class="ui">試算の条件</b> で日付と、行きの船・帰りの船の時刻を選びます。日帰り客がバスで行けない観光地と、行ける観光地にいられる時間が、日ごとに出ます。来島者数やレンタカーの台数も並べています。</li>
+          <li><b class="ui">バスを1本足してみる</b> で、<b class="ui">効果の大きい1本を探す</b> を押すと、いちばん効く1本と、増える時間 (例: +104分) が出ます。<b class="ui">自分で選んで試す</b> では、系統と出発時刻を選んで <b class="ui">この1本を足す</b> で試せます。</li>
+          <li><b class="ui">観光地ごとに見る</b> の棒で、緑の部分がバスを足して増えた時間です。</li>
+        </ol>
+        <p class="note">足したバスの所要時間は、同じ系統の今あるバスと同じとして計算しています。</p>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/policy.jpg" alt="地域向けの画面" loading="lazy"><span class="tap" style="left:73%;top:8.7%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:36%;top:14%"><b>1</b>ここに切りかえ</span><span class="ring" style="left:6%;top:45.3%;width:88%;height:8.400000000000006%"></span><span class="tap" style="left:38%;top:50%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:44%;top:55%"><b>2</b>日ごとに見る</span></figure><figure class="shot"><img src="manual/bestbus.jpg" alt="バスを1本足した結果" loading="lazy"><span class="tap" style="left:50%;top:68.7%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:8%;top:62%"><b>1</b>いちばん効く1本を探す</span><span class="ring" style="left:15%;top:84.5%;width:35%;height:5.5%"></span><span class="lab" style="left:52%;top:85.5%"><b>2</b>増える時間</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s6">
+    <div class="row">
+      <div class="txt">
+        <h2>6. 四万十・足摺で使う</h2>
+        <ul>
+          <li>いちばん上の <b class="ui">四万十・足摺</b> を押すと切りかわります。</li>
+          <li>同じしくみで、帰りの列車 (中村駅) に間に合うまでの時間を出します。</li>
+        </ul>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/shimanto.jpg" alt="四万十・足摺の画面" loading="lazy"><span class="tap" style="left:84.5%;top:3.4%"><svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg></span><span class="lab" style="left:30%;top:8.5%"><b>1</b>ここで切りかえ</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s7">
+    <div class="row">
+      <div class="txt">
+        <h2>7. ホーム画面に置く・電波がないとき</h2>
+        <ul>
+          <li>Android の Chrome: 右上のメニューから「アプリをインストール」または「ホーム画面に追加」。</li>
+          <li>iPhone の Safari: 共有ボタンから「ホーム画面に追加」。</li>
+          <li>一度開いておけば、電波がない場所でも時刻表の計算と地図が使えます。天気は最後に取った予報を出します (ストリートビューは電波が必要です)。</li>
+        </ul>
+      </div>
+      <div class="shots"><figure class="shot"><img src="manual/offline.jpg" alt="機内モードで開いた画面" loading="lazy"><span class="ring" style="left:75%;top:0.5%;width:15%;height:3.7%"></span><span class="lab" style="left:44%;top:5%"><b>1</b>機内モードでも開く</span></figure></div>
+    </div>
+  </section>
+
+  <section id="s8" class="warn">
+    <h2>8. ご注意</h2>
+    <ul>
+      <li>時刻は公開されている時刻表データ (GTFS) から計算しています。当日の欠航・出発港・遅れは、運航会社・バス会社の案内で必ず確かめてください。</li>
+      <li>乗船の目安は出港の20分前としています (変えられます)。</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p><a href="./">旅の余白を開く</a> · 13each — 公共交通オープンデータチャレンジ2026 応募作品</p>
+</footer>
+</body>
+</html>
