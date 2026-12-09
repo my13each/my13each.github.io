@@ -29,14 +29,14 @@ lang: ko
 특정 앱의 알림을, 지정한 시간 동안만 막아 줍니다.
 인터넷 권한이 없어서 알림 내용이 기기 밖으로 나가지 않습니다.
 
-- [개인정보처리방침](../hushhours/#korean)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.hushhours&hl=ko) · [개인정보처리방침](../hushhours/#korean)
 
 ### MDot
 
 Markdown과 PDF 리더. 일본어에는 후리가나를 자동으로 달아 줍니다.
 광고와 분석 도구가 없고, 문서가 기기 밖으로 나가지 않습니다.
 
-- [개인정보처리방침](../mdot/#korean)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.mdot&hl=ko) · [개인정보처리방침](../mdot/#korean)
 
 ### KorPass
 
@@ -51,7 +51,7 @@ Google Play와 Amazon 앱스토어에 있어서 Fire TV Stick에도 설치할 �
 
 화면 가장자리 제스처로 휴대폰을 한 손으로 조작합니다.
 
-- [개인정보처리방침](https://my13each.github.io/EdgeMaestro_Page/)
+- [Google Play](https://play.google.com/store/apps/details?id=com.edgemaestro&hl=ko) · [개인정보처리방침](https://my13each.github.io/EdgeMaestro_Page/)
 
 ---
 

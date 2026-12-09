@@ -30,14 +30,14 @@ Entry for the Public Transportation Open Data Challenge 2026.
 Blocks notifications from the apps you choose, during the hours you choose.
 No internet permission — notification content never leaves the device.
 
-- [Privacy policy](./hushhours/) (English · 日本語 · 한국어)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.hushhours) · [Privacy policy](./hushhours/) (English · 日本語 · 한국어)
 
 ### MDot
 
 A reader for Markdown and PDF, with automatic furigana for Japanese.
 No ads, no analytics — your documents never leave the device.
 
-- [Privacy policy](./mdot/) (English · 日本語 · 한국어)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.mdot) · [Privacy policy](./mdot/) (English · 日本語 · 한국어)
 
 ### KorPass
 
@@ -52,7 +52,7 @@ Available on Google Play and the Amazon Appstore, so it also runs on Fire TV Sti
 
 One-handed control for your phone through edge gestures.
 
-- [Privacy policy](https://my13each.github.io/EdgeMaestro_Page/) (English · 日本語 · 한국어)
+- [Google Play](https://play.google.com/store/apps/details?id=com.edgemaestro) · [Privacy policy](https://my13each.github.io/EdgeMaestro_Page/) (English · 日本語 · 한국어)
 
 ---
 

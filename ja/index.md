@@ -29,14 +29,14 @@ lang: ja
 選んだアプリの通知を、選んだ時間だけ止めます。
 インターネットの権限はなく、通知の内容が端末の外に出ることはありません。
 
-- [プライバシーポリシー](../hushhours/#japanese)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.hushhours&hl=ja)・[プライバシーポリシー](../hushhours/#japanese)
 
 ### MDot
 
 Markdown と PDF のリーダー。日本語には自動でふりがなをつけます。
 広告や解析はなく、文書が端末の外に出ることはありません。
 
-- [プライバシーポリシー](../mdot/#japanese)
+- [Google Play](https://play.google.com/store/apps/details?id=com.thirteeneach.mdot&hl=ja)・[プライバシーポリシー](../mdot/#japanese)
 
 ### KorPass
 
@@ -51,7 +51,7 @@ Google Play と Amazon アプリストアで配信しているので、Fire TV S
 
 画面のふちのジェスチャーで、スマホを片手で操作できます。
 
-- [プライバシーポリシー](https://my13each.github.io/EdgeMaestro_Page/)
+- [Google Play](https://play.google.com/store/apps/details?id=com.edgemaestro&hl=ja)・[プライバシーポリシー](https://my13each.github.io/EdgeMaestro_Page/)
 
 ---
 
