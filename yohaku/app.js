@@ -178,9 +178,12 @@ window.shipSubNote = function (date) {
 };
 // 答えの条件の行のすぐ下に出す
 function showShipNote(date) {
-  // 天気 (気象庁) はいちばん下に来るよう先に差し込む
+  // 天気 (気象庁) は答えの下 (「〜に乗れば」の行のあと) に出す。はじめの画面で答えが下に切れないように
   const wx = window.Weather ? window.Weather.line(date) : "";
-  if (wx) $("m-cond")?.insertAdjacentHTML("afterend", wx);
+  if (wx) {
+    const hero = $("m-hero"), after = hero && (hero.querySelector(":scope > .hero-sub") || hero.querySelector(":scope > .go"));
+    if (after) after.insertAdjacentHTML("afterend", wx); else $("m-cond")?.insertAdjacentHTML("afterend", wx);
+  }
   const note = window.shipSubNote(date);
   if (note) $("m-cond")?.insertAdjacentHTML("afterend", `<p class="ship-sub">${note}</p>`);
   // はじめは「例」の日時 (次の土曜 11:30) で計算している。現地で使う人が気づけるように、いつも書いておく
@@ -465,7 +468,7 @@ function renderHero(res, ship, here, now, margin, extra = "") {
   $("m-hero").className = "m-hero" + (!ok ? " none" : r0.remain < 20 ? " short" : "");
   $("m-hero").innerHTML = `${cond}
     <p class="q">${PORTS.includes(here.stop) ? `${here.short || here.name}で` : "ここに"}いられるのは</p>
-    <p class="huge">${ok ? `<span class="pre">あと</span>${r0.remain}<small>分</small>${r0.remain >= 60 ? `<span class="hm">＝${stayText(r0.remain)}</span>` : ""}${heroFs(r0.remain)}` : `${sadFs()}<span class="nobus">間に合うバスが<br>ありません</span>`}</p>
+    <p class="huge">${ok ? `<span class="pre">あと</span>${r0.remain}<small>分</small>${r0.remain >= 60 ? `<span class="hm">＝${stayText(r0.remain)}</span>` : ""}${heroFs(r0.remain)}` : `${sadFs()}<span class="nobus">間に合うバスがありません</span>`}</p>
     <p class="go">${go}</p>${portPick(res)}${sub ? `<p class="hero-sub">${sub}</p>` : ""}${ok ? yohakuBar(r0, ship, now, margin) : ""}${ok ? ideaLine(here, r0.remain) : ""}${extra}`;
 
   if (!ok) { $("m-timeline").innerHTML = ""; return; }
@@ -609,7 +612,7 @@ function renderCourse(date, ports, ship, now, margin, here) {
     const swap = COURSE.length >= 2 && ports.every((p) => planCourse(date, p, ship, margin, here, now, [...COURSE].reverse(), MIN_STAY).ok);
     $("m-hero").className = "m-hero none";
     LAST_REMAIN = null;
-    $("m-hero").innerHTML = `${cond}<p class="huge">${sadFs()}<span class="nobus">このプランは<br>回りきれません</span></p>
+    $("m-hero").innerHTML = `${cond}<p class="huge">${sadFs()}<span class="nobus">このプランは回りきれません</span></p>
       <p class="go">${failName ? `${failName}に${MIN_STAY}分いる時間が取れません` : "いまから出ても間に合いません"}</p>
       ${swap ? `<p class="hero-sub">順番を入れ替えると回れます <button type="button" class="ghost" id="course-swap">入れ替える</button></p>` : `<p class="hero-sub">${failName ? "最低限いたい時間を短くするか、行き先を減らしてください" : `行き先を減らすか、${DEMO ? "" : "日時を変えて"}帰りの${SHIP ? "船" : W.vehicle}を遅いものにしてください`}</p>`}`;
     $("m-timeline").innerHTML = "";
