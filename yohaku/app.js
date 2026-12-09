@@ -899,7 +899,7 @@ function addToPlan(stop) {
 // 間に合わない・電波がないときの、ざんねん顔のふねすけ (chara.js)
 function sadFs() { return window.Funesuke ? window.Funesuke.svg("sad", "fs-sad") : ""; }
 // 答えの数字の横のふねすけ (残り時間で顔が変わる)
-function heroFs(min) { return window.Funesuke ? window.Funesuke.svg(window.Funesuke.forRemain(min), "fs-hero") : ""; }
+function heroFs(min) { return window.Funesuke ? `<span class="fs-slot">${window.Funesuke.svg(window.Funesuke.forRemain(min), "fs-hero")}</span>` : ""; }
 function closePlace() { $("place").hidden = true; placeStop = null; }
 
 function streetViewUrl(s) {
